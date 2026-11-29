@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101321"><title>PLAYHUB — מנהל</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body{min-height:100vh}.admin-wrap{width:min(900px,calc(100% - 28px));margin:54px auto;position:relative;z-index:1}
+    .admin-card{background:#171b2e;border:1px solid #343954;border-radius:22px;padding:clamp(20px,4vw,34px);box-shadow:0 24px 80px #0005}
+    .admin-card h1{margin:0 0 8px;font-size:clamp(27px,5vw,38px)}.admin-card p{color:#b9bfd5;line-height:1.7}
+    .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.admin-field{display:grid;gap:7px;margin:12px 0}.admin-field.full{grid-column:1/-1}
+    .admin-field label{font-weight:700}.admin-field input,.admin-field textarea,.admin-field select{width:100%;padding:13px 14px;border:1px solid #424966;border-radius:12px;background:#101426;color:#fff;font:inherit;min-width:0}
+    .admin-field textarea{min-height:84px;resize:vertical}.admin-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.admin-btn{border:0;border-radius:12px;padding:13px 18px;background:#8064ff;color:white;font:inherit;font-weight:800;cursor:pointer}.admin-btn.secondary{background:#292f49;border:1px solid #444b68}.admin-btn:disabled{opacity:.55;cursor:wait}
+    .admin-note{background:#101426;border:1px solid #343954;border-radius:12px;padding:13px 15px;font-size:14px}.admin-status{margin-top:14px;white-space:pre-wrap;line-height:1.6}.admin-status.error{color:#ff9b9b}.admin-status.ok{color:#9ce8ba}
+    .game-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #343954}.game-row button{background:#4b2636;color:#ffd7df;border:1px solid #754054;border-radius:9px;padding:8px 12px;cursor:pointer}
+    .small{font-size:13px;color:#aeb5cd}.hidden{display:none!important}@media(max-width:650px){.admin-grid{grid-template-columns:1fr}.admin-field.full{grid-column:auto}}
+  </style>
+</head>
+<body>
+  <div class="ambient-wrap"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div></div>
+  <main class="admin-wrap">
+    <div class="admin-card">
+      <a class="brand" href="./"><span class="brand-mark">▶</span><span>PLAY<span class="brand-accent">HUB</span></span></a>
+      <h1 style="margin-top:24px">ממשק מנהל</h1>
+      <p>העלאה וניהול משחקים. הממשק אינו מציג קישור באתר הראשי. כדי לאשר פעולות, מתחברים עם מפתח GitHub שמוגבל למאגר של PLAYHUB.</p>
+      <section id="connectSection">
+        <div class="admin-note"><strong>התחברות מאובטחת ללא שרת וללא כרטיס אשראי</strong><br>המפתח נשמר רק בזיכרון של הלשונית הזו, לא נשלח לשרת PLAYHUB ולא נשמר באתר. מומלץ ליצור Fine-grained token שמורשה רק למאגר הזה, עם Contents: Read and write.</div>
+        <div class="admin-grid" style="margin-top:14px">
+          <div class="admin-field"><label for="owner">שם המשתמש ב-GitHub</label><input id="owner" autocomplete="username" placeholder="your-github-name"></div>
+          <div class="admin-field"><label for="repo">שם המאגר (Repository)</label><input id="repo" placeholder="playhub"></div>
+          <div class="admin-field full"><label for="token">GitHub Fine-grained token</label><input id="token" type="password" autocomplete="off" placeholder="github_pat_…"></div>
+        </div>
+        <div class="admin-actions"><button class="admin-btn" id="connectBtn">התחבר למאגר שלי</button><a class="admin-btn secondary" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">יצירת מפתח GitHub</a></div>
+      </section>
+      <section id="managerSection" class="hidden">
+        <div class="admin-note" id="repoInfo"></div>
+        <h2 style="margin-top:28px">העלאת משחק חדש</h2>
+        <form id="uploadForm">
+          <div class="admin-grid">
+            <div class="admin-field"><label for="title">שם המשחק *</label><input id="title" required maxlength="60"></div>
+            <div class="admin-field"><label for="category">קטגוריה</label><select id="category"><option>אחר</option><option>אקשן</option><option>מרוצים</option><option>ספורט</option><option>חשיבה</option><option>הרפתקאות</option><option>ארקייד</option></select></div>
+            <div class="admin-field full"><label for="description">תיאור קצר</label><textarea id="description" maxlength="180"></textarea></div>
+            <div class="admin-field"><label for="gameZip">קובץ ZIP של המשחק *</label><input id="gameZip" type="file" accept=".zip,application/zip" required><span class="small">חייב לכלול index.html. עד 15MB לקובץ ZIP.</span></div>
+            <div class="admin-field"><label for="banner">תמונת באנר *</label><input id="banner" type="file" accept="image/png,image/jpeg,image/webp" required><span class="small">PNG / JPG / WEBP, עד 5MB.</span></div>
+            <div class="admin-field full"><label><input id="featured" type="checkbox" style="width:auto"> הצג כמומלץ ⭐</label></div>
+          </div>
+          <div class="admin-actions"><button class="admin-btn" id="uploadBtn" type="submit">העלה משחק לאתר</button><button class="admin-btn secondary" type="button" id="logoutBtn">התנתק</button></div>
+        </form>
+        <div id="status" class="admin-status" role="status"></div>
+        <h2 style="margin-top:30px">משחקים באתר</h2><div id="gameList" class="admin-note">טוען…</div>
+      </section>
+      <div id="globalStatus" class="admin-status" role="status"></div>
+    </div>
+  </main>
+  <script type="module" src="admin.js"></script>
+</body>
+</html>
