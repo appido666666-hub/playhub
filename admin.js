@@ -75,8 +75,7 @@ $("#uploadForm").addEventListener("submit",async e=>{
     }
     status("מעלה באנר…");await putFile(bannerPath,new Uint8Array(await banner.arrayBuffer()),`Add ${title} banner`);created.push(bannerPath);
     status("מעדכן את קטלוג המשחקים…");games.unshift(updated);await writeCatalog(games);
-    e.currentTarget.reset();status("המשחק הועלה בהצלחה! GitHub Pages יפרסם את העדכון לאחר סיום הבנייה, בדרך כלל תוך דקה או שתיים.");await loadGames();
-  }catch(err){status(err.message||"ההעלאה נכשלה.",true);}
+document.getElementById("uploadForm")?.reset();status("המשחק הועלה בהצלחה!...");await loadGames();  }catch(err){status(err.message||"ההעלאה נכשלה.",true);}
   finally{btn.disabled=false;}
 });
 async function deleteGameFiles(id){
