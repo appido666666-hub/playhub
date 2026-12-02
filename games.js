@@ -1,5 +1,15 @@
 window.PLAYHUB_GAMES = [
   {
+    "id": "ironskeis-c79c1532",
+    "title": "IRONSKEIS",
+    "description": "משחק מטוסים קרב",
+    "category": "אקשן",
+    "featured": false,
+    "banner": "games/ironskeis-c79c1532/banner.png",
+    "url": "games/ironskeis-c79c1532/index.html",
+    "createdAt": "2026-12-02T13:54:02.707Z"
+  },
+  {
     "id": "skifight-992ceb6a",
     "title": "skifight",
     "description": "משחק מטוסים אקשן",
