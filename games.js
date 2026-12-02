@@ -1,5 +1,15 @@
 window.PLAYHUB_GAMES = [
   {
+    "id": "skifight-992ceb6a",
+    "title": "skifight",
+    "description": "משחק מטוסים אקשן",
+    "category": "אקשן",
+    "featured": true,
+    "banner": "games/skifight-992ceb6a/banner.png",
+    "url": "games/skifight-992ceb6a/index.html",
+    "createdAt": "2026-12-02T13:52:14.666Z"
+  },
+  {
     "id": "iron-skies-3f5ed896",
     "title": "Iron Skies",
     "description": "Jump into fast 3D dogfights! Lock onto enemy jets and shoot them down with your cannon or homing missiles, dodge incoming fire, hit the turbo, and grab surprise crates. Spin the da",
