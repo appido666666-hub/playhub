@@ -1,5 +1,15 @@
 window.PLAYHUB_GAMES = [
   {
+    "id": "the-great-escape-7eafba47",
+    "title": "The Great Escape",
+    "description": "משחק בריחה אינסופי מהכלא — מתחמקים משומרים, מלכודות והפתעות, אוספים כוכבים, נלחמים בבוסים",
+    "category": "ארקייד",
+    "featured": false,
+    "banner": "games/the-great-escape-7eafba47/banner.png",
+    "url": "games/the-great-escape-7eafba47/index.html",
+    "createdAt": "2026-12-16T13:56:02.382Z"
+  },
+  {
     "id": "skifight-992ceb6a",
     "title": "skifight",
     "description": "משחק מטוסים אקשן",
