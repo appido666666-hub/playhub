@@ -1,0 +1,1939 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>The Great Escape – Infinite Escape</title>
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10172b;touch-action:none;user-select:none;-webkit-user-select:none;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#s{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 25%,#293b61 0%,#141c34 55%,#090e1d 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;font:700 17px system-ui,sans-serif;padding:24px;gap:14px;z-index:10}
+#gameLogo{display:block;width:min( min(88vw, 560px), 72vh);max-height:42vh;object-fit:contain;border-radius:4px;image-rendering:pixelated;filter:drop-shadow(0 10px 24px #000b);margin:0 auto 2px}
+#s h1{color:#ffd95a;font-size:clamp(32px,7vw,54px);margin:0;text-shadow:0 5px 24px #ffd95a44;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#s p{line-height:1.65;color:#dce5ff;max-width:520px;margin:0}
+button{font:800 19px system-ui,sans-serif;border:1px solid #ffffff35;border-radius:16px;padding:13px 30px;background:linear-gradient(180deg,#ffb13b,#ff7418);color:#241000;cursor:pointer;box-shadow:0 7px 0 #a94312,0 12px 28px #0006;transition:transform .12s,filter .12s}
+button:active{transform:translateY(4px);box-shadow:0 3px 0 #a94312;filter:brightness(.95)}
+[hidden]{display:none!important}
+#skip{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);font-size:14px;padding:10px 15px;z-index:3}
+#help{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);font-size:13px;padding:9px 13px;background:#273958;color:#fff;box-shadow:none;z-index:3}
+#pause{position:fixed;right:12px;top:12px;font-size:13px;padding:9px 13px;background:#273958;color:#fff;box-shadow:none;z-index:3}
+#langbar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px;max-width:560px}
+#langbar button{font-size:13px;padding:7px 11px;background:#273958;color:#fff;box-shadow:none;border-radius:11px}
+#langbar button.active{background:linear-gradient(180deg,#ffb13b,#ff7418);color:#241000;box-shadow:0 4px 0 #a94312}
+
+#shopBtn{position:fixed;left:12px;top:12px;font-size:13px;padding:9px 13px;background:#273958;color:#fff;box-shadow:none;z-index:3}
+#shopPanel{position:fixed;inset:0;background:#0b1024f2;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;padding:20px;gap:10px;overflow:auto}
+#shopPanel h2{color:#ffd95a;margin:0 0 6px;font-size:clamp(22px,5vw,32px)}
+#shopPanel .starsLine{color:#ffd95a;font-size:18px;margin-bottom:8px}
+#shopGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;max-width:640px;width:100%}
+#shopGrid .item{background:#1a2744;border:1px solid #ffffff22;border-radius:14px;padding:12px;color:#fff;cursor:pointer;text-align:center;font:700 14px system-ui,sans-serif}
+#shopGrid .item.owned{border-color:#3ee58a88}
+#shopGrid .item.equipped{border-color:#ffd95a;box-shadow:0 0 0 2px #ffd95a55}
+#shopGrid .item .price{color:#ffb13b;margin-top:6px;font-size:13px}
+#shopClose{margin-top:12px}
+#metaBar{position:fixed;left:12px;top:52px;z-index:3;color:#ffd95a;font:700 13px system-ui,sans-serif;text-shadow:0 1px 4px #000;pointer-events:none}
+
+html[dir=rtl] #skip{left:auto;right:12px}
+html[dir=rtl] #help{right:auto;left:12px}
+html[dir=rtl] #pause{right:auto;left:12px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="skip" hidden>Skip Level ⏭</button>
+<button id="pause" hidden>⏸ Pause</button>
+<button id="help" hidden>❔ Help</button>
+<button id="shopBtn" hidden>⭐ Shop</button>
+<div id="metaBar" hidden></div>
+<div id="shopPanel" hidden>
+  <h2 id="shopTitle">⭐ Reward Shop</h2>
+  <div class="starsLine" id="shopStars">⭐ 0</div>
+  <div id="shopGrid"></div>
+  <button id="shopClose">Close</button>
+</div>
+
+<div id="s">
+  <img id="gameLogo" src="logo.png" alt="The Great Escape logo">
+  <h1 id="title">The Great Escape ⛓️</h1>
+  <p id="desc">Drag your finger (or use arrow keys / WASD) to move.<br>Reach the green exit door 🚪 and stay out of guard flashlights 🔦<br>Collect keys 🔑, hide in barrels 🛢️, and watch out for unexpected traps!</p>
+  <button id="go">Play ▶</button>
+  <button id="again" hidden>Start Over</button>
+  <div id="langbar"></div>
+</div>
+
+<script>
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+
+let need = [], gates = [], boxes = [], tunnels = [], F = {}, balls = [], buttons = [], fake, lv = 0, deaths = 0;
+let paused = true, winT = 0, ld = 0, levelStart = 0, elapsed = 0, bestTimes = {};
+let P, E, walls, guards, pits, lasers, events, key, hint = 0, time = 0, dead = 0, msg = '', shake = 0, done = false, parts = [], T, OX, OY;
+let AC, slide = 0, sx = 4.5;
+
+// ===== Meta progression (stars, streak, cosmetics) =====
+let stars = 0, streak = 0, bestStreak = 0, lastEarn = 0, earnMsg = '', earnT = 0, levelDeaths = 0;
+let unlocked = { color_default: 1 }, equipped = { color: 'color_default', trail: 'trail_none', title: 'title_none' };
+let boss = null, treasure = null, mission = null, missionDone = false, specialMode = null;
+const SHOP = [
+  { id: 'color_default', cat: 'color', name: 'Classic Orange', price: 0, emoji: '🟠' },
+  { id: 'color_blue', cat: 'color', name: 'Sky Blue', price: 25, emoji: '🔵' },
+  { id: 'color_green', cat: 'color', name: 'Jade Green', price: 40, emoji: '🟢' },
+  { id: 'color_purple', cat: 'color', name: 'Royal Purple', price: 60, emoji: '🟣' },
+  { id: 'color_gold', cat: 'color', name: 'Gold Stripes', price: 100, emoji: '🟡' },
+  { id: 'color_neon', cat: 'color', name: 'Neon Pink', price: 150, emoji: '💗' },
+  { id: 'trail_none', cat: 'trail', name: 'No Trail', price: 0, emoji: '—' },
+  { id: 'trail_dust', cat: 'trail', name: 'Dust Trail', price: 30, emoji: '💨' },
+  { id: 'trail_stars', cat: 'trail', name: 'Star Sparkles', price: 80, emoji: '✨' },
+  { id: 'trail_fire', cat: 'trail', name: 'Fire Trail', price: 120, emoji: '🔥' },
+  { id: 'title_none', cat: 'title', name: 'No Title', price: 0, emoji: '—' },
+  { id: 'title_runner', cat: 'title', name: 'The Runner', price: 50, emoji: '🏃' },
+  { id: 'title_ghost', cat: 'title', name: 'Ghost Escapee', price: 90, emoji: '👻' },
+  { id: 'title_legend', cat: 'title', name: 'Prison Legend', price: 200, emoji: '👑' },
+  { id: 'title_endless', cat: 'title', name: 'Endless Master', price: 350, emoji: '♾️' },
+];
+const COLOR_MAP = {
+  color_default: '#ff7a1a',
+  color_blue: '#3b9bff',
+  color_green: '#2ecc71',
+  color_purple: '#9b59b6',
+  color_gold: '#f1c40f',
+  color_neon: '#ff2d95',
+};
+
+// ========== i18n ==========
+const LANGS = {
+  en: {
+    title: 'The Great Escape ⛓️',
+    desc: 'Drag your finger (or use arrow keys / WASD) to move.<br>Reach the green exit door 🚪 and stay out of guard flashlights 🔦<br>Collect keys 🔑, hide in barrels 🛢️, and watch out for unexpected traps!',
+    play: 'Play ▶',
+    cont: 'Continue Level ',
+    startOver: 'Start Over',
+    skip: 'Skip Level ⏭',
+    pause: '⏸ Pause',
+    resume: '▶ Resume',
+    help: '❔ Help',
+    helpText: 'Collect all keys, avoid guards & flashlights, hide in barrels 🛢️, reach the green EXIT. Good luck!',
+    caught: 'Caught',
+    best: 'Best',
+    level: 'Level',
+    entered: 'Entered ',
+    escaped: 'Escaped! 🎉',
+    winTitle: '🎉 You Escaped the Prison!',
+    winCaught: 'Caught {n} times',
+    winTime: 'Final level time: {t}s',
+    tapAgain: 'Tap or click to play again',
+    pausedMsg: 'Game paused',
+    goodLuck: 'Good luck!',
+    die_caught: 'Caught! 👮',
+    die_spotted: 'Spotted in the flashlight! 🔦',
+    die_pit: 'Fell into a pit! 🕳️',
+    die_zap: 'Zapped! ⚡',
+    die_boom: 'Boom! 🎱',
+    die_electro: 'Electrocuted! ⚡',
+    msg_woke: 'He woke up! Run!',
+    msg_gate: 'Gate opened!',
+    msg_boom: 'Boom!',
+    msg_door_moved: 'Oops! Door moved!',
+    msg_ambush: 'Ambush! Go to the other door!',
+    msg_someone: 'Someone woke up!',
+    msg_alarm: '🚨 ALARM!! RUN!',
+    msg_wrong: 'Wrong one! Door jumped! 🏃',
+    msg_step: 'Watch your step! 🕳️',
+    msg_pit: 'Pit opened! 🕳️',
+    msg_trap: 'It was a trap! 🚨',
+    msg_fake_exit: 'Fake exit! Run left! ⬅️',
+    msg_collapse: 'Floor collapsing! Run! 🕳️',
+    msg_slam: 'Gate slammed shut! 🚧',
+    msg_door_ran: 'The door ran away! 🏃',
+    msg_ambush2: 'Ambush! 👮',
+    msg_pit2: 'A pit opened in the floor! 🕳️',
+    msg_dark: 'Power outage! 🌑',
+    msg_key: 'Exit locked! Find the key 🗝️',
+    msg_two_doors: 'Two doors?! Choose wisely! 🤔',
+    msg_dizzy: 'Dizzy! Controls reversed! 😵',
+    msg_double: 'Double floor collapse! 🕳️',
+    msg_ball: 'Incoming wrecking ball! 🎱',
+    msg_fake_door: 'Fake door trap! 🚪',
+    msg_fake_left: 'Fake door! Go left! 🚪',
+    msg_ice: 'Slippery floor! 🧊',
+    msg_ghost: 'Walls are fading... 👻',
+    msg_laser: 'Laser online! ⚡',
+    msg_barrel: 'Barrels dropped! 🛢️',
+    msg_speed: 'Guards are rushing! 🚨',
+    msg_teleport: 'Exit teleported! 🌀',
+    msg_chaos: 'Total chaos! 😵🌑',
+    msg_balls: 'Balls everywhere! 🎱',
+    msg_block: 'Path blocked! 🚧',
+    msg_open: 'Path cleared!',
+    msg_cam: 'Security camera activated! 📹',
+    msg_dogs: 'Dogs released! 🐕',
+    msg_seq: 'Floor collapsing in sequence! 🕳️',
+    msg_fakekey: 'A shiny key... too shiny? 🔑',
+    shopTitle: '⭐ Reward Shop',
+    shopClose: 'Close',
+    equip: 'Equip',
+    equipped: 'Equipped',
+    needStars: 'Not enough stars!',
+    stars: 'Stars',
+    streak: 'Streak',
+    bossStart: 'WARDEN INCOMING! Grab the badge 🎖️',
+    bossClear: 'Warden down! Escaped! 🎉',
+    treasureStart: 'Secret vault! Grab the treasure 💎',
+    wings: ['Cell Block','Showers Wing','Kitchen Wing','Laundry Wing','Yard Wing','Infirmary','Workshops','Library Wing','Dungeon Wing','Admin Wing','Guard Wing','Control Room','Sewer Tunnels','Watchtower','Outer Wall']
+  },
+  he: {
+    title: 'הבריחה הגדולה ⛓️',
+    desc: 'גרור עם האצבע (או חצים / WASD) כדי לזוז.<br>הגע לדלת הירוקה 🚪 והימנע מפנסי השומרים 🔦<br>אסוף מפתחות 🔑, הסתתר בחביות 🛢️, וזהר ממלכודות!',
+    play: 'שחק ▶',
+    cont: 'המשך לשלב ',
+    startOver: 'התחל מחדש',
+    skip: 'דלג שלב ⏭',
+    pause: '⏸ השהה',
+    resume: '▶ המשך',
+    help: '❔ עזרה',
+    helpText: 'אסוף את כל המפתחות, הימנע משומרים ופנסים, הסתתר בחביות 🛢️, הגע ליציאה הירוקה. בהצלחה!',
+    caught: 'נתפס',
+    best: 'שיא',
+    level: 'שלב',
+    entered: 'נכנסת ל',
+    escaped: 'ברחת! 🎉',
+    winTitle: '🎉 ברחת מהכלא!',
+    winCaught: 'נתפסת {n} פעמים',
+    winTime: 'זמן שלב אחרון: {t} שניות',
+    tapAgain: 'לחץ כדי לשחק שוב',
+    pausedMsg: 'המשחק מושהה',
+    goodLuck: 'בהצלחה!',
+    die_caught: 'נתפסת! 👮',
+    die_spotted: 'נחשפת בפנס! 🔦',
+    die_pit: 'נפלת לבור! 🕳️',
+    die_zap: 'חושמלת! ⚡',
+    die_boom: 'בום! 🎱',
+    die_electro: 'חושמלת! ⚡',
+    msg_woke: 'הוא התעורר! רוץ!',
+    msg_gate: 'השער נפתח!',
+    msg_boom: 'בום!',
+    msg_door_moved: 'אופס! הדלת זזה!',
+    msg_ambush: 'מארב! לך לדלת השנייה!',
+    msg_someone: 'מישהו התעורר!',
+    msg_alarm: '🚨 אזעקה!! רוץ!',
+    msg_wrong: 'לא זו! הדלת קפצה! 🏃',
+    msg_step: 'זהר בצעדים! 🕳️',
+    msg_pit: 'נפתח בור! 🕳️',
+    msg_trap: 'זו הייתה מלכודת! 🚨',
+    msg_fake_exit: 'יציאה מזויפת! רוץ שמאלה! ⬅️',
+    msg_collapse: 'הרצפה קורסת! רוץ! 🕳️',
+    msg_slam: 'השער נטרק! 🚧',
+    msg_door_ran: 'הדלת ברחה! 🏃',
+    msg_ambush2: 'מארב! 👮',
+    msg_pit2: 'נפתח בור ברצפה! 🕳️',
+    msg_dark: 'הפסקת חשמל! 🌑',
+    msg_key: 'היציאה נעולה! מצא מפתח 🗝️',
+    msg_two_doors: 'שתי דלתות?! בחר בחוכמה! 🤔',
+    msg_dizzy: 'סחרחורת! השליטה הפוכה! 😵',
+    msg_double: 'קריסת רצפה כפולה! 🕳️',
+    msg_ball: 'כדור הרס מתקרב! 🎱',
+    msg_fake_door: 'מלכודת דלת מזויפת! 🚪',
+    msg_fake_left: 'דלת מזויפת! לך שמאלה! 🚪',
+    msg_ice: 'רצפה חלקה! 🧊',
+    msg_ghost: 'הקירות נעלמים... 👻',
+    msg_laser: 'לייזר הופעל! ⚡',
+    msg_barrel: 'חביות הופיעו! 🛢️',
+    msg_speed: 'השומרים מאיצים! 🚨',
+    msg_teleport: 'היציאה קפצה! 🌀',
+    msg_chaos: 'כאוס מוחלט! 😵🌑',
+    msg_balls: 'כדורים בכל מקום! 🎱',
+    msg_block: 'הדרך נחסמה! 🚧',
+    msg_open: 'הדרך נפתחה!',
+    msg_cam: 'מצלמת אבטחה הופעלה! 📹',
+    msg_dogs: 'כלבים שוחררו! 🐕',
+    msg_seq: 'הרצפה קורסת ברצף! 🕳️',
+    msg_fakekey: 'מפתח מבריק... יותר מדי מבריק? 🔑',
+    shopTitle: '⭐ חנות תגמולים',
+    shopClose: 'סגור',
+    equip: 'הצטייד',
+    equipped: 'מצויד',
+    needStars: 'אין מספיק כוכבים!',
+    stars: 'כוכבים',
+    streak: 'רצף',
+    bossStart: 'הסוהר מגיע! קח את התג 🎖️',
+    bossClear: 'הסוהר הובס! ברחת! 🎉',
+    treasureStart: 'כספת סודית! קח את האוצר 💎',
+    wings: ['בלוק תאים','אגף מקלחות','אגף מטבח','אגף כביסה','חצר','מרפאה','סדנאות','אגף ספרייה','אגף צינוק','אגף מנהלה','אגף שומרים','חדר בקרה','מנהרות ביוב','מגדל שמירה','החומה החיצונית']
+  },
+  es: {
+    title: 'La Gran Evasión ⛓️',
+    desc: 'Arrastra el dedo (o usa flechas / WASD) para moverte.<br>Llega a la puerta verde 🚪 y evita las linternas de los guardias 🔦<br>¡Recoge llaves 🔑, escóndete en barriles 🛢️ y ten cuidado con las trampas!',
+    play: 'Jugar ▶',
+    cont: 'Continuar Nivel ',
+    startOver: 'Empezar de nuevo',
+    skip: 'Saltar Nivel ⏭',
+    pause: '⏸ Pausa',
+    resume: '▶ Continuar',
+    help: '❔ Ayuda',
+    helpText: 'Recoge todas las llaves, evita guardias y linternas, escóndete en barriles 🛢️, llega a la SALIDA verde. ¡Buena suerte!',
+    caught: 'Atrapado',
+    best: 'Mejor',
+    level: 'Nivel',
+    entered: 'Entraste a ',
+    escaped: '¡Escapaste! 🎉',
+    winTitle: '🎉 ¡Escapaste de la prisión!',
+    winCaught: 'Atrapado {n} veces',
+    winTime: 'Tiempo del nivel final: {t}s',
+    tapAgain: 'Toca o haz clic para jugar de nuevo',
+    pausedMsg: 'Juego en pausa',
+    goodLuck: '¡Buena suerte!',
+    die_caught: '¡Atrapado! 👮',
+    die_spotted: '¡Visto en la linterna! 🔦',
+    die_pit: '¡Caíste en un pozo! 🕳️',
+    die_zap: '¡Electrocutado! ⚡',
+    die_boom: '¡Boom! 🎱',
+    die_electro: '¡Electrocutado! ⚡',
+    msg_woke: '¡Se despertó! ¡Corre!',
+    msg_gate: '¡Puerta abierta!',
+    msg_boom: '¡Boom!',
+    msg_door_moved: '¡Ups! ¡La puerta se movió!',
+    msg_ambush: '¡Emboscada! ¡Ve a la otra puerta!',
+    msg_someone: '¡Alguien se despertó!',
+    msg_alarm: '🚨 ¡ALARMA!! ¡CORRE!',
+    msg_wrong: '¡Incorrecta! ¡La puerta saltó! 🏃',
+    msg_step: '¡Cuidado dónde pisas! 🕳️',
+    msg_pit: '¡Se abrió un pozo! 🕳️',
+    msg_trap: '¡Era una trampa! 🚨',
+    msg_fake_exit: '¡Salida falsa! ¡Corre a la izquierda! ⬅️',
+    msg_collapse: '¡El suelo se derrumba! ¡Corre! 🕳️',
+    msg_slam: '¡La puerta se cerró! 🚧',
+    msg_door_ran: '¡La puerta se escapó! 🏃',
+    msg_ambush2: '¡Emboscada! 👮',
+    msg_pit2: '¡Se abrió un pozo en el suelo! 🕳️',
+    msg_dark: '¡Apagón! 🌑',
+    msg_key: '¡Salida bloqueada! Busca la llave 🗝️',
+    msg_two_doors: '¿Dos puertas?! ¡Elige bien! 🤔',
+    msg_dizzy: '¡Mareado! ¡Controles invertidos! 😵',
+    msg_double: '¡Doble derrumbe! 🕳️',
+    msg_ball: '¡Bola demoledora! 🎱',
+    msg_fake_door: '¡Trampa de puerta falsa! 🚪',
+    msg_fake_left: '¡Puerta falsa! ¡Ve a la izquierda! 🚪',
+    wings: ['Bloque de Celdas','Ala de Duchas','Ala de Cocina','Ala de Lavandería','Patio','Enfermería','Talleres','Ala de Biblioteca','Ala de Mazmorras','Ala Administrativa','Ala de Guardias','Sala de Control','Túneles de Alcantarilla','Torre de Vigilancia','Muro Exterior']
+  },
+  ar: {
+    title: 'الهروب الكبير ⛓️',
+    desc: 'اسحب بإصبعك (أو الأسهم / WASD) للتحرك.<br>اوصل إلى الباب الأخضر 🚪 وتجنب كشافات الحراس 🔦<br>اجمع المفاتيح 🔑، اختبئ في البراميل 🛢️، واحذر من الفخاخ!',
+    play: 'العب ▶',
+    cont: 'متابعة المرحلة ',
+    startOver: 'ابدأ من جديد',
+    skip: 'تخطى المرحلة ⏭',
+    pause: '⏸ إيقاف',
+    resume: '▶ استئناف',
+    help: '❔ مساعدة',
+    helpText: 'اجمع كل المفاتيح، تجنب الحراس والكشافات، اختبئ في البراميل 🛢️، اوصل إلى المخرج الأخضر. حظاً موفقاً!',
+    caught: 'تم الإمساك',
+    best: 'الأفضل',
+    level: 'المرحلة',
+    entered: 'دخلت إلى ',
+    escaped: 'هربت! 🎉',
+    winTitle: '🎉 هربت من السجن!',
+    winCaught: 'تم الإمساك بك {n} مرات',
+    winTime: 'وقت المرحلة الأخيرة: {t} ث',
+    tapAgain: 'انقر للعب مرة أخرى',
+    pausedMsg: 'اللعبة متوقفة',
+    goodLuck: 'حظاً موفقاً!',
+    die_caught: 'تم الإمساك بك! 👮',
+    die_spotted: 'رصدتك الكشاف! 🔦',
+    die_pit: 'سقطت في حفرة! 🕳️',
+    die_zap: 'صعقت! ⚡',
+    die_boom: 'بووم! 🎱',
+    die_electro: 'صعقت! ⚡',
+    msg_woke: 'استيقظ! اركض!',
+    msg_gate: 'فُتح البوابة!',
+    msg_boom: 'بووم!',
+    msg_door_moved: 'أوبس! الباب تحرك!',
+    msg_ambush: 'كمين! اذهب إلى الباب الآخر!',
+    msg_someone: 'شخص ما استيقظ!',
+    msg_alarm: '🚨 إنذار!! اركض!',
+    msg_wrong: 'خطأ! الباب قفز! 🏃',
+    msg_step: 'احذر خطواتك! 🕳️',
+    msg_pit: 'فُتحت حفرة! 🕳️',
+    msg_trap: 'كان فخاً! 🚨',
+    msg_fake_exit: 'مخرج مزيف! اركض يساراً! ⬅️',
+    msg_collapse: 'الأرض تنهار! اركض! 🕳️',
+    msg_slam: 'انغلق الباب! 🚧',
+    msg_door_ran: 'الباب هرب! 🏃',
+    msg_ambush2: 'كمين! 👮',
+    msg_pit2: 'فُتحت حفرة في الأرض! 🕳️',
+    msg_dark: 'انقطاع التيار! 🌑',
+    msg_key: 'المخرج مقفل! ابحث عن المفتاح 🗝️',
+    msg_two_doors: 'بابان؟! اختر بحكمة! 🤔',
+    msg_dizzy: 'دوار! التحكم معكوس! 😵',
+    msg_double: 'انهيار مزدوج! 🕳️',
+    msg_ball: 'كرة هدم قادمة! 🎱',
+    msg_fake_door: 'فخ باب مزيف! 🚪',
+    msg_fake_left: 'باب مزيف! اذهب يساراً! 🚪',
+    wings: ['جناح الزنازين','جناح الحمامات','جناح المطبخ','جناح المغسلة','الساحة','العيادة','الورش','جناح المكتبة','جناح الزنزانة','الجناح الإداري','جناح الحراس','غرفة التحكم','أنفاق المجاري','برج المراقبة','الجدار الخارجي']
+  },
+  fr: {
+    title: 'La Grande Évasion ⛓️',
+    desc: 'Glissez le doigt (ou flèches / WASD) pour bouger.<br>Atteignez la porte verte 🚪 et évitez les lampes des gardes 🔦<br>Collectez les clés 🔑, cachez-vous dans les barils 🛢️ et attention aux pièges !',
+    play: 'Jouer ▶', cont: 'Continuer Niveau ', startOver: 'Recommencer', skip: 'Passer Niveau ⏭',
+    pause: '⏸ Pause', resume: '▶ Reprendre', help: '❔ Aide',
+    helpText: 'Collectez toutes les clés, évitez les gardes et lampes, cachez-vous dans les barils 🛢️, atteignez la SORTIE verte. Bonne chance !',
+    caught: 'Attrapé', best: 'Record', level: 'Niveau', entered: 'Entrez dans ',
+    escaped: 'Échappé ! 🎉', winTitle: '🎉 Vous avez échappé de la prison !',
+    winCaught: 'Attrapé {n} fois', winTime: 'Temps du niveau final : {t}s', tapAgain: 'Appuyez pour rejouer',
+    pausedMsg: 'Jeu en pause', goodLuck: 'Bonne chance !',
+    die_caught: 'Attrapé ! 👮', die_spotted: 'Repéré dans la lampe ! 🔦', die_pit: 'Tombé dans un trou ! 🕳️',
+    die_zap: 'Électrocuté ! ⚡', die_boom: 'Boom ! 🎱', die_electro: 'Électrocuté ! ⚡',
+    msg_woke: 'Il s\'est réveillé ! Cours !', msg_gate: 'Porte ouverte !', msg_boom: 'Boom !',
+    msg_door_moved: 'Oups ! La porte a bougé !', msg_ambush: 'Embuscade ! Va à l\'autre porte !',
+    msg_someone: 'Quelqu\'un s\'est réveillé !', msg_alarm: '🚨 ALARME !! COURS !',
+    msg_wrong: 'Mauvaise ! La porte a sauté ! 🏃', msg_step: 'Attention où tu marches ! 🕳️',
+    msg_pit: 'Un trou s\'est ouvert ! 🕳️', msg_trap: 'C\'était un piège ! 🚨',
+    msg_fake_exit: 'Fausse sortie ! Cours à gauche ! ⬅️', msg_collapse: 'Le sol s\'effondre ! Cours ! 🕳️',
+    msg_slam: 'La porte s\'est refermée ! 🚧', msg_door_ran: 'La porte a fui ! 🏃',
+    msg_ambush2: 'Embuscade ! 👮', msg_pit2: 'Un trou s\'est ouvert dans le sol ! 🕳️',
+    msg_dark: 'Panne de courant ! 🌑', msg_key: 'Sortie verrouillée ! Trouve la clé 🗝️',
+    msg_two_doors: 'Deux portes ?! Choisis bien ! 🤔', msg_dizzy: 'Étourrdi ! Commandes inversées ! 😵',
+    msg_double: 'Double effondrement ! 🕳️', msg_ball: 'Boule de démolition ! 🎱',
+    msg_fake_door: 'Piège de fausse porte ! 🚪', msg_fake_left: 'Fausse porte ! Va à gauche ! 🚪',
+    wings: ['Bloc Cellulaire','Aile Douches','Aile Cuisine','Aile Blanchisserie','Cour','Infirmerie','Ateliers','Aile Bibliothèque','Aile Donjon','Aile Admin','Aile Gardes','Salle de Contrôle','Tunnels d\'Égout','Tour de Guet','Mur Extérieur']
+  },
+  de: {
+    title: 'Die große Flucht ⛓️',
+    desc: 'Ziehe mit dem Finger (oder Pfeiltasten / WASD), um dich zu bewegen.<br>Erreiche die grüne Ausgangstür 🚪 und meide die Taschenlampen der Wächter 🔦<br>Sammle Schlüssel 🔑, verstecke dich in Fässern 🛢️ und pass auf Fallen auf!',
+    play: 'Spielen ▶', cont: 'Weiter Level ', startOver: 'Von vorne', skip: 'Level überspringen ⏭',
+    pause: '⏸ Pause', resume: '▶ Weiter', help: '❔ Hilfe',
+    helpText: 'Sammle alle Schlüssel, meide Wächter & Lampen, verstecke dich in Fässern 🛢️, erreiche den grünen AUSGANG. Viel Glück!',
+    caught: 'Erwischt', best: 'Bestzeit', level: 'Level', entered: 'Betreten: ',
+    escaped: 'Entkommen! 🎉', winTitle: '🎉 Du bist aus dem Gefängnis entkommen!',
+    winCaught: '{n} mal erwischt', winTime: 'Zeit des letzten Levels: {t}s', tapAgain: 'Tippen zum erneuten Spielen',
+    pausedMsg: 'Spiel pausiert', goodLuck: 'Viel Glück!',
+    die_caught: 'Erwischt! 👮', die_spotted: 'Im Licht erwischt! 🔦', die_pit: 'In eine Grube gefallen! 🕳️',
+    die_zap: 'Stromschlag! ⚡', die_boom: 'Boom! 🎱', die_electro: 'Stromschlag! ⚡',
+    msg_woke: 'Er ist aufgewacht! Renn!', msg_gate: 'Tor geöffnet!', msg_boom: 'Boom!',
+    msg_door_moved: 'Ups! Die Tür hat sich bewegt!', msg_ambush: 'Hinterhalt! Zur anderen Tür!',
+    msg_someone: 'Jemand ist aufgewacht!', msg_alarm: '🚨 ALARM!! RENN!',
+    msg_wrong: 'Falsche! Die Tür ist gesprungen! 🏃', msg_step: 'Pass auf deine Schritte auf! 🕳️',
+    msg_pit: 'Eine Grube hat sich geöffnet! 🕳️', msg_trap: 'Es war eine Falle! 🚨',
+    msg_fake_exit: 'Falscher Ausgang! Lauf nach links! ⬅️', msg_collapse: 'Der Boden stürzt ein! Renn! 🕳️',
+    msg_slam: 'Das Tor ist zugeschlagen! 🚧', msg_door_ran: 'Die Tür ist weggelaufen! 🏃',
+    msg_ambush2: 'Hinterhalt! 👮', msg_pit2: 'Eine Grube hat sich im Boden geöffnet! 🕳️',
+    msg_dark: 'Stromausfall! 🌑', msg_key: 'Ausgang verschlossen! Finde den Schlüssel 🗝️',
+    msg_two_doors: 'Zwei Türen?! Wähle weise! 🤔', msg_dizzy: 'Schwindlig! Steuerung umgekehrt! 😵',
+    msg_double: 'Doppelter Einsturz! 🕳️', msg_ball: 'Abrissbirne kommt! 🎱',
+    msg_fake_door: 'Falsche-Tür-Falle! 🚪', msg_fake_left: 'Falsche Tür! Geh nach links! 🚪',
+    wings: ['Zellenblock','Duschflügel','Küchenflügel','Wäschereiflügel','Hof','Krankenstation','Werkstätten','Bibliotheksflügel','Kerkerflügel','Verwaltungsflügel','Wächterflügel','Kontrollraum','Abwassertunnel','Wachturm','Äußere Mauer']
+  },
+  pt: {
+    title: 'A Grande Fuga ⛓️',
+    desc: 'Arraste o dedo (ou setas / WASD) para se mover.<br>Chegue à porta verde 🚪 e evite as lanternas dos guardas 🔦<br>Colete chaves 🔑, esconda-se em barris 🛢️ e cuidado com as armadilhas!',
+    play: 'Jogar ▶', cont: 'Continuar Nível ', startOver: 'Recomeçar', skip: 'Pular Nível ⏭',
+    pause: '⏸ Pausa', resume: '▶ Continuar', help: '❔ Ajuda',
+    helpText: 'Colete todas as chaves, evite guardas e lanternas, esconda-se em barris 🛢️, chegue à SAÍDA verde. Boa sorte!',
+    caught: 'Pego', best: 'Recorde', level: 'Nível', entered: 'Entrou em ',
+    escaped: 'Escapou! 🎉', winTitle: '🎉 Você escapou da prisão!',
+    winCaught: 'Pego {n} vezes', winTime: 'Tempo do nível final: {t}s', tapAgain: 'Toque para jogar de novo',
+    pausedMsg: 'Jogo pausado', goodLuck: 'Boa sorte!',
+    die_caught: 'Pego! 👮', die_spotted: 'Visto na lanterna! 🔦', die_pit: 'Caiu num buraco! 🕳️',
+    die_zap: 'Eletrocutado! ⚡', die_boom: 'Boom! 🎱', die_electro: 'Eletrocutado! ⚡',
+    msg_woke: 'Ele acordou! Corre!', msg_gate: 'Portão aberto!', msg_boom: 'Boom!',
+    msg_door_moved: 'Ops! A porta se moveu!', msg_ambush: 'Emboscada! Vá para a outra porta!',
+    msg_someone: 'Alguém acordou!', msg_alarm: '🚨 ALARME!! CORRA!',
+    msg_wrong: 'Errada! A porta pulou! 🏃', msg_step: 'Cuidado onde pisa! 🕳️',
+    msg_pit: 'Um buraco se abriu! 🕳️', msg_trap: 'Era uma armadilha! 🚨',
+    msg_fake_exit: 'Saída falsa! Corra para a esquerda! ⬅️', msg_collapse: 'O chão está desabando! Corra! 🕳️',
+    msg_slam: 'O portão se fechou! 🚧', msg_door_ran: 'A porta fugiu! 🏃',
+    msg_ambush2: 'Emboscada! 👮', msg_pit2: 'Um buraco se abriu no chão! 🕳️',
+    msg_dark: 'Apagão! 🌑', msg_key: 'Saída trancada! Encontre a chave 🗝️',
+    msg_two_doors: 'Duas portas?! Escolha bem! 🤔', msg_dizzy: 'Tonto! Controles invertidos! 😵',
+    msg_double: 'Desabamento duplo! 🕳️', msg_ball: 'Bola de demolição! 🎱',
+    msg_fake_door: 'Armadilha de porta falsa! 🚪', msg_fake_left: 'Porta falsa! Vá para a esquerda! 🚪',
+    wings: ['Bloco de Celas','Ala dos Chuveiros','Ala da Cozinha','Ala da Lavanderia','Pátio','Enfermaria','Oficinas','Ala da Biblioteca','Ala do Calabouço','Ala Administrativa','Ala dos Guardas','Sala de Controle','Túneis de Esgoto','Torre de Vigia','Muro Externo']
+  },
+  ru: {
+    title: 'Большой побег ⛓️',
+    desc: 'Перетаскивайте пальцем (или стрелки / WASD), чтобы двигаться.<br>Доберитесь до зелёной двери 🚪 и избегайте фонарей охранников 🔦<br>Собирайте ключи 🔑, прячьтесь в бочках 🛢️ и остерегайтесь ловушек!',
+    play: 'Играть ▶', cont: 'Продолжить уровень ', startOver: 'Начать сначала', skip: 'Пропустить уровень ⏭',
+    pause: '⏸ Пауза', resume: '▶ Продолжить', help: '❔ Помощь',
+    helpText: 'Соберите все ключи, избегайте охранников и фонарей, прячьтесь в бочках 🛢️, доберитесь до зелёного ВЫХОДА. Удачи!',
+    caught: 'Пойман', best: 'Рекорд', level: 'Уровень', entered: 'Вошли в ',
+    escaped: 'Сбежали! 🎉', winTitle: '🎉 Вы сбежали из тюрьмы!',
+    winCaught: 'Пойманы {n} раз', winTime: 'Время последнего уровня: {t}с', tapAgain: 'Нажмите, чтобы играть снова',
+    pausedMsg: 'Игра на паузе', goodLuck: 'Удачи!',
+    die_caught: 'Поймали! 👮', die_spotted: 'Заметили в фонаре! 🔦', die_pit: 'Упали в яму! 🕳️',
+    die_zap: 'Ударило током! ⚡', die_boom: 'Бум! 🎱', die_electro: 'Ударило током! ⚡',
+    msg_woke: 'Он проснулся! Беги!', msg_gate: 'Ворота открыты!', msg_boom: 'Бум!',
+    msg_door_moved: 'Упс! Дверь сдвинулась!', msg_ambush: 'Засада! Иди к другой двери!',
+    msg_someone: 'Кто-то проснулся!', msg_alarm: '🚨 ТРЕВОГА!! БЕГИ!',
+    msg_wrong: 'Не та! Дверь прыгнула! 🏃', msg_step: 'Смотри под ноги! 🕳️',
+    msg_pit: 'Открылась яма! 🕳️', msg_trap: 'Это была ловушка! 🚨',
+    msg_fake_exit: 'Ложный выход! Беги налево! ⬅️', msg_collapse: 'Пол обрушивается! Беги! 🕳️',
+    msg_slam: 'Ворота захлопнулись! 🚧', msg_door_ran: 'Дверь убежала! 🏃',
+    msg_ambush2: 'Засада! 👮', msg_pit2: 'В полу открылась яма! 🕳️',
+    msg_dark: 'Отключение света! 🌑', msg_key: 'Выход заперт! Найди ключ 🗝️',
+    msg_two_doors: 'Две двери?! Выбирай с умом! 🤔', msg_dizzy: 'Головокружение! Управление перевёрнуто! 😵',
+    msg_double: 'Двойное обрушение! 🕳️', msg_ball: 'Разрушительный шар! 🎱',
+    msg_fake_door: 'Ловушка с фальшивой дверью! 🚪', msg_fake_left: 'Фальшивая дверь! Иди налево! 🚪',
+    wings: ['Блок камер','Душевой корпус','Кухонный корпус','Прачечная','Двор','Лазарет','Мастерские','Библиотечный корпус','Подземелье','Админкорпус','Корпус охраны','Комната управления','Канализационные туннели','Сторожевая башня','Внешняя стена']
+  },
+  it: {
+    title: 'La Grande Fuga ⛓️',
+    desc: 'Trascina il dito (o frecce / WASD) per muoverti.<br>Raggiungi la porta verde 🚪 ed evita le torce delle guardie 🔦<br>Raccogli le chiavi 🔑, nasconditi nei barili 🛢️ e attento alle trappole!',
+    play: 'Gioca ▶', cont: 'Continua Livello ', startOver: 'Ricomincia', skip: 'Salta Livello ⏭',
+    pause: '⏸ Pausa', resume: '▶ Riprendi', help: '❔ Aiuto',
+    helpText: 'Raccogli tutte le chiavi, evita guardie e torce, nasconditi nei barili 🛢️, raggiungi l\'USCITA verde. Buona fortuna!',
+    caught: 'Preso', best: 'Record', level: 'Livello', entered: 'Entrato in ',
+    escaped: 'Scappato! 🎉', winTitle: '🎉 Sei scappato dalla prigione!',
+    winCaught: 'Preso {n} volte', winTime: 'Tempo del livello finale: {t}s', tapAgain: 'Tocca per giocare di nuovo',
+    pausedMsg: 'Gioco in pausa', goodLuck: 'Buona fortuna!',
+    die_caught: 'Preso! 👮', die_spotted: 'Scoperto dalla torcia! 🔦', die_pit: 'Caduto in una buca! 🕳️',
+    die_zap: 'Folgorato! ⚡', die_boom: 'Boom! 🎱', die_electro: 'Folgorato! ⚡',
+    msg_woke: 'Si è svegliato! Corri!', msg_gate: 'Cancello aperto!', msg_boom: 'Boom!',
+    msg_door_moved: 'Ops! La porta si è mossa!', msg_ambush: 'Imboscata! Vai all\'altra porta!',
+    msg_someone: 'Qualcuno si è svegliato!', msg_alarm: '🚨 ALLARME!! CORRI!',
+    msg_wrong: 'Sbagliata! La porta è saltata! 🏃', msg_step: 'Attento dove metti i piedi! 🕳️',
+    msg_pit: 'Si è aperta una buca! 🕳️', msg_trap: 'Era una trappola! 🚨',
+    msg_fake_exit: 'Uscita falsa! Corri a sinistra! ⬅️', msg_collapse: 'Il pavimento crolla! Corri! 🕳️',
+    msg_slam: 'Il cancello si è chiuso! 🚧', msg_door_ran: 'La porta è scappata! 🏃',
+    msg_ambush2: 'Imboscata! 👮', msg_pit2: 'Si è aperta una buca nel pavimento! 🕳️',
+    msg_dark: 'Blackout! 🌑', msg_key: 'Uscita bloccata! Trova la chiave 🗝️',
+    msg_two_doors: 'Due porte?! Scegli bene! 🤔', msg_dizzy: 'Stordito! Controlli invertiti! 😵',
+    msg_double: 'Doppio crollo! 🕳️', msg_ball: 'Palla da demolizione! 🎱',
+    msg_fake_door: 'Trappola porta falsa! 🚪', msg_fake_left: 'Porta falsa! Vai a sinistra! 🚪',
+    wings: ['Blocco Celle','Ala Docce','Ala Cucina','Ala Lavanderia','Cortile','Infermeria','Officine','Ala Biblioteca','Ala Segrete','Ala Amministrativa','Ala Guardie','Sala Controllo','Tunnel Fognari','Torre di Guardia','Muro Esterno']
+  },
+  ja: {
+    title: '大脱走 ⛓️',
+    desc: '指でドラッグ（または矢印 / WASD）して移動。<br>緑の出口ドア🚪に到達し、看守の懐中電灯🔦を避けよう<br>鍵🔑を集め、樽🛢️に隠れ、罠に注意！',
+    play: 'プレイ ▶', cont: 'レベルを続ける ', startOver: '最初から', skip: 'レベルをスキップ ⏭',
+    pause: '⏸ 一時停止', resume: '▶ 再開', help: '❔ ヘルプ',
+    helpText: 'すべての鍵を集め、看守と懐中電灯を避け、樽🛢️に隠れ、緑の出口に到達しよう。がんばって！',
+    caught: '捕まった', best: 'ベスト', level: 'レベル', entered: '入った：',
+    escaped: '脱走成功！ 🎉', winTitle: '🎉 刑務所から脱走した！',
+    winCaught: '{n}回捕まった', winTime: '最終レベルの時間：{t}秒', tapAgain: 'タップして再プレイ',
+    pausedMsg: '一時停止中', goodLuck: 'がんばって！',
+    die_caught: '捕まった！ 👮', die_spotted: '懐中電灯に見つかった！ 🔦', die_pit: '穴に落ちた！ 🕳️',
+    die_zap: '感電！ ⚡', die_boom: 'ドカーン！ 🎱', die_electro: '感電！ ⚡',
+    msg_woke: '目を覚ました！走れ！', msg_gate: '門が開いた！', msg_boom: 'ドカーン！',
+    msg_door_moved: 'おっと！ドアが動いた！', msg_ambush: '待ち伏せ！もう一方のドアへ！',
+    msg_someone: '誰かが目を覚ました！', msg_alarm: '🚨 警報！！走れ！',
+    msg_wrong: '違う！ドアが跳ねた！ 🏃', msg_step: '足元に注意！ 🕳️',
+    msg_pit: '穴が開いた！ 🕳️', msg_trap: '罠だった！ 🚨',
+    msg_fake_exit: '偽の出口！左へ走れ！ ⬅️', msg_collapse: '床が崩れる！走れ！ 🕳️',
+    msg_slam: '門が閉まった！ 🚧', msg_door_ran: 'ドアが逃げた！ 🏃',
+    msg_ambush2: '待ち伏せ！ 👮', msg_pit2: '床に穴が開いた！ 🕳️',
+    msg_dark: '停電！ 🌑', msg_key: '出口がロック！鍵を探せ 🗝️',
+    msg_two_doors: 'ドアが二つ！？賢く選べ！ 🤔', msg_dizzy: 'めまい！操作が反転！ 😵',
+    msg_double: '二重崩壊！ 🕳️', msg_ball: '破壊ボール接近！ 🎱',
+    msg_fake_door: '偽ドアの罠！ 🚪', msg_fake_left: '偽のドア！左へ！ 🚪',
+    wings: ['独房棟','シャワー棟','厨房棟','洗濯棟','中庭','医務室','作業場','図書棟','地下牢棟','管理棟','看守棟','管制室','下水トンネル','監視塔','外壁']
+  },
+  ko: {
+    title: '대탈출 ⛓️',
+    desc: '손가락으로 드래그(또는 화살표 / WASD)해서 이동하세요.<br>초록 출구 문🚪에 도달하고 경비원 손전등🔦을 피하세요<br>열쇠🔑를 모으고, 통🛢️에 숨고, 함정을 조심하세요!',
+    play: '플레이 ▶', cont: '레벨 계속 ', startOver: '처음부터', skip: '레벨 건너뛰기 ⏭',
+    pause: '⏸ 일시정지', resume: '▶ 재개', help: '❔ 도움말',
+    helpText: '모든 열쇠를 모으고, 경비원과 손전등을 피하고, 통🛢️에 숨고, 초록 출구에 도달하세요. 행운을 빕니다!',
+    caught: '잡힘', best: '최고', level: '레벨', entered: '입장: ',
+    escaped: '탈출 성공! 🎉', winTitle: '🎉 감옥에서 탈출했습니다!',
+    winCaught: '{n}번 잡힘', winTime: '최종 레벨 시간: {t}초', tapAgain: '탭하여 다시 플레이',
+    pausedMsg: '일시정지됨', goodLuck: '행운을 빕니다!',
+    die_caught: '잡혔다! 👮', die_spotted: '손전등에 들켰다! 🔦', die_pit: '구덩이에 빠졌다! 🕳️',
+    die_zap: '감전! ⚡', die_boom: '쾅! 🎱', die_electro: '감전! ⚡',
+    msg_woke: '그가 깨어났다! 뛰어!', msg_gate: '문이 열렸다!', msg_boom: '쾅!',
+    msg_door_moved: '앗! 문이 움직였다!', msg_ambush: '매복! 다른 문으로 가!',
+    msg_someone: '누군가 깨어났다!', msg_alarm: '🚨 경보!! 뛰어!',
+    msg_wrong: '틀렸어! 문이 뛰어올랐다! 🏃', msg_step: '발밑 조심! 🕳️',
+    msg_pit: '구덩이가 열렸다! 🕳️', msg_trap: '함정이었다! 🚨',
+    msg_fake_exit: '가짜 출구! 왼쪽으로 뛰어! ⬅️', msg_collapse: '바닥이 무너진다! 뛰어! 🕳️',
+    msg_slam: '문이 닫혔다! 🚧', msg_door_ran: '문이 도망갔다! 🏃',
+    msg_ambush2: '매복! 👮', msg_pit2: '바닥에 구덩이가 열렸다! 🕳️',
+    msg_dark: '정전! 🌑', msg_key: '출구 잠김! 열쇠를 찾아 🗝️',
+    msg_two_doors: '문 두 개?! 현명하게 선택! 🤔', msg_dizzy: '어지러워! 조작 반전! 😵',
+    msg_double: '이중 붕괴! 🕳️', msg_ball: '파괴 공 접근! 🎱',
+    msg_fake_door: '가짜 문 함정! 🚪', msg_fake_left: '가짜 문! 왼쪽으로! 🚪',
+    wings: ['감방 블록','샤워 구역','주방 구역','세탁 구역','운동장','의무실','작업장','도서관 구역','지하 감옥','관리 구역','경비 구역','통제실','하수도 터널','감시탑','외벽']
+  },
+  zh: {
+    title: '大逃亡 ⛓️',
+    desc: '用手指拖动（或方向键 / WASD）移动。<br>到达绿色出口门🚪，避开守卫的手电筒🔦<br>收集钥匙🔑，躲进桶里🛢️，小心陷阱！',
+    play: '开始 ▶', cont: '继续关卡 ', startOver: '重新开始', skip: '跳过关卡 ⏭',
+    pause: '⏸ 暂停', resume: '▶ 继续', help: '❔ 帮助',
+    helpText: '收集所有钥匙，避开守卫和手电筒，躲进桶里🛢️，到达绿色出口。祝你好运！',
+    caught: '被抓', best: '最佳', level: '关卡', entered: '进入 ',
+    escaped: '逃脱成功！ 🎉', winTitle: '🎉 你逃出了监狱！',
+    winCaught: '被抓 {n} 次', winTime: '最终关卡用时：{t}秒', tapAgain: '点击再玩一次',
+    pausedMsg: '游戏已暂停', goodLuck: '祝你好运！',
+    die_caught: '被抓了！ 👮', die_spotted: '被手电筒发现！ 🔦', die_pit: '掉进坑里了！ 🕳️',
+    die_zap: '触电！ ⚡', die_boom: '轰！ 🎱', die_electro: '触电！ ⚡',
+    msg_woke: '他醒了！快跑！', msg_gate: '门开了！', msg_boom: '轰！',
+    msg_door_moved: '哎呀！门移动了！', msg_ambush: '埋伏！去另一扇门！',
+    msg_someone: '有人醒了！', msg_alarm: '🚨 警报！！快跑！',
+    msg_wrong: '错了！门跳了！ 🏃', msg_step: '小心脚下！ 🕳️',
+    msg_pit: '坑开了！ 🕳️', msg_trap: '是陷阱！ 🚨',
+    msg_fake_exit: '假出口！向左跑！ ⬅️', msg_collapse: '地板塌了！快跑！ 🕳️',
+    msg_slam: '门关上了！ 🚧', msg_door_ran: '门跑了！ 🏃',
+    msg_ambush2: '埋伏！ 👮', msg_pit2: '地板开了个坑！ 🕳️',
+    msg_dark: '停电了！ 🌑', msg_key: '出口锁了！找钥匙 🗝️',
+    msg_two_doors: '两扇门？！好好选！ 🤔', msg_dizzy: '头晕！控制反转！ 😵',
+    msg_double: '双重坍塌！ 🕳️', msg_ball: '破坏球来了！ 🎱',
+    msg_fake_door: '假门陷阱！ 🚪', msg_fake_left: '假门！向左走！ 🚪',
+    wings: ['牢房区','淋浴区','厨房区','洗衣区','院子','医务室','工场','图书馆区','地牢区','行政区','守卫区','控制室','下水道','瞭望塔','外墙']
+  },
+  tr: {
+    title: 'Büyük Kaçış ⛓️',
+    desc: 'Parmağınla sürükle (veya ok tuşları / WASD) hareket et.<br>Yeşil çıkış kapısına 🚪 ulaş ve gardiyan fenerlerinden 🔦 uzak dur<br>Anahtarları 🔑 topla, varillerde 🛢️ saklan ve tuzaklara dikkat et!',
+    play: 'Oyna ▶', cont: 'Seviyeye Devam ', startOver: 'Baştan Başla', skip: 'Seviyeyi Atla ⏭',
+    pause: '⏸ Duraklat', resume: '▶ Devam', help: '❔ Yardım',
+    helpText: 'Tüm anahtarları topla, gardiyan ve fenerlerden kaç, varillerde 🛢️ saklan, yeşil ÇIKIŞ\'a ulaş. İyi şanslar!',
+    caught: 'Yakalandı', best: 'En iyi', level: 'Seviye', entered: 'Girildi: ',
+    escaped: 'Kaçtın! 🎉', winTitle: '🎉 Hapishaneden kaçtın!',
+    winCaught: '{n} kez yakalandın', winTime: 'Son seviye süresi: {t}s', tapAgain: 'Tekrar oynamak için dokun',
+    pausedMsg: 'Oyun duraklatıldı', goodLuck: 'İyi şanslar!',
+    die_caught: 'Yakalandın! 👮', die_spotted: 'Fenerde yakalandın! 🔦', die_pit: 'Çukura düştün! 🕳️',
+    die_zap: 'Elektrik çarptı! ⚡', die_boom: 'Boom! 🎱', die_electro: 'Elektrik çarptı! ⚡',
+    msg_woke: 'Uyandı! Koş!', msg_gate: 'Kapı açıldı!', msg_boom: 'Boom!',
+    msg_door_moved: 'Hop! Kapı hareket etti!', msg_ambush: 'Pusu! Diğer kapıya git!',
+    msg_someone: 'Birisi uyandı!', msg_alarm: '🚨 ALARM!! KOŞ!',
+    msg_wrong: 'Yanlış! Kapı zıpladı! 🏃', msg_step: 'Adımlarına dikkat! 🕳️',
+    msg_pit: 'Bir çukur açıldı! 🕳️', msg_trap: 'Tuzaktı! 🚨',
+    msg_fake_exit: 'Sahte çıkış! Sola koş! ⬅️', msg_collapse: 'Zemin çöküyor! Koş! 🕳️',
+    msg_slam: 'Kapı kapandı! 🚧', msg_door_ran: 'Kapı kaçtı! 🏃',
+    msg_ambush2: 'Pusu! 👮', msg_pit2: 'Zeminde çukur açıldı! 🕳️',
+    msg_dark: 'Elektrik kesildi! 🌑', msg_key: 'Çıkış kilitli! Anahtarı bul 🗝️',
+    msg_two_doors: 'İki kapı?! Akıllıca seç! 🤔', msg_dizzy: 'Başın döndü! Kontroller ters! 😵',
+    msg_double: 'Çift çökme! 🕳️', msg_ball: 'Yıkım topu geliyor! 🎱',
+    msg_fake_door: 'Sahte kapı tuzağı! 🚪', msg_fake_left: 'Sahte kapı! Sola git! 🚪',
+    wings: ['Hücre Bloğu','Duş Kanadı','Mutfak Kanadı','Çamaşırhane','Avlu','Revir','Atölyeler','Kütüphane Kanadı','Zindan Kanadı','İdari Kanat','Gardiyan Kanadı','Kontrol Odası','Kanalizasyon Tünelleri','Gözetleme Kulesi','Dış Duvar']
+  },
+  pl: {
+    title: 'Wielka Ucieczka ⛓️',
+    desc: 'Przeciągnij palcem (lub strzałki / WASD), aby się poruszać.<br>Dotrzyj do zielonych drzwi wyjściowych 🚪 i unikaj latarek strażników 🔦<br>Zbieraj klucze 🔑, chowaj się w beczkach 🛢️ i uważaj na pułapki!',
+    play: 'Graj ▶', cont: 'Kontynuuj poziom ', startOver: 'Od nowa', skip: 'Pomiń poziom ⏭',
+    pause: '⏸ Pauza', resume: '▶ Wznów', help: '❔ Pomoc',
+    helpText: 'Zbierz wszystkie klucze, unikaj strażników i latarek, chowaj się w beczkach 🛢️, dotrzyj do zielonego WYJŚCIA. Powodzenia!',
+    caught: 'Złapany', best: 'Rekord', level: 'Poziom', entered: 'Weszłeś do ',
+    escaped: 'Uciekłeś! 🎉', winTitle: '🎉 Uciekłeś z więzienia!',
+    winCaught: 'Złapany {n} razy', winTime: 'Czas ostatniego poziomu: {t}s', tapAgain: 'Kliknij, aby zagrać ponownie',
+    pausedMsg: 'Gra wstrzymana', goodLuck: 'Powodzenia!',
+    die_caught: 'Złapany! 👮', die_spotted: 'Zauważony w latarnie! 🔦', die_pit: 'Wpadłeś do dołu! 🕳️',
+    die_zap: 'Porażony prądem! ⚡', die_boom: 'Bum! 🎱', die_electro: 'Porażony prądem! ⚡',
+    msg_woke: 'Obudził się! Biegnij!', msg_gate: 'Brama otwarta!', msg_boom: 'Bum!',
+    msg_door_moved: 'Ups! Drzwi się ruszyły!', msg_ambush: 'Zasadzka! Idź do drugich drzwi!',
+    msg_someone: 'Ktoś się obudził!', msg_alarm: '🚨 ALARM!! BIEGNIJ!',
+    msg_wrong: 'Złe! Drzwi podskoczyły! 🏃', msg_step: 'Uważaj gdzie stąpasz! 🕳️',
+    msg_pit: 'Otworzyła się dziura! 🕳️', msg_trap: 'To była pułapka! 🚨',
+    msg_fake_exit: 'Fałszywe wyjście! Biegnij w lewo! ⬅️', msg_collapse: 'Podłoga się zapada! Biegnij! 🕳️',
+    msg_slam: 'Brama się zatrzasnęła! 🚧', msg_door_ran: 'Drzwi uciekły! 🏃',
+    msg_ambush2: 'Zasadzka! 👮', msg_pit2: 'W podłodze otworzyła się dziura! 🕳️',
+    msg_dark: 'Awaria prądu! 🌑', msg_key: 'Wyjście zablokowane! Znajdź klucz 🗝️',
+    msg_two_doors: 'Dwoje drzwi?! Wybieraj mądrze! 🤔', msg_dizzy: 'Zawroty! Sterowanie odwrócone! 😵',
+    msg_double: 'Podwójne zawalenie! 🕳️', msg_ball: 'Kula burząca nadchodzi! 🎱',
+    msg_fake_door: 'Pułapka fałszywych drzwi! 🚪', msg_fake_left: 'Fałszywe drzwi! Idź w lewo! 🚪',
+    wings: ['Blok Cel','Skrzydło Pryszniców','Skrzydło Kuchni','Skrzydło Pralni','Dziedziniec','Izba Chorych','Warsztaty','Skrzydło Biblioteki','Skrzydło Lochów','Skrzydło Administracyjne','Skrzydło Strażników','Pomieszczenie Kontroli','Tunele Kanalizacyjne','Wieża Strażnicza','Zewnętrzny Mur']
+  },
+  nl: {
+    title: 'De Grote Ontsnapping ⛓️',
+    desc: 'Sleep met je vinger (of pijltjes / WASD) om te bewegen.<br>Bereik de groene uitgangsdeur 🚪 en blijf uit de zaklampen van de bewakers 🔦<br>Verzamel sleutels 🔑, verstop je in vaten 🛢️ en let op vallen!',
+    play: 'Spelen ▶', cont: 'Doorgaan Level ', startOver: 'Opnieuw beginnen', skip: 'Level overslaan ⏭',
+    pause: '⏸ Pauze', resume: '▶ Hervatten', help: '❔ Help',
+    helpText: 'Verzamel alle sleutels, vermijd bewakers & lampen, verstop je in vaten 🛢️, bereik de groene UITGANG. Succes!',
+    caught: 'Gepakt', best: 'Record', level: 'Level', entered: 'Binnengekomen in ',
+    escaped: 'Ontsnapt! 🎉', winTitle: '🎉 Je bent ontsnapt uit de gevangenis!',
+    winCaught: '{n} keer gepakt', winTime: 'Tijd van laatste level: {t}s', tapAgain: 'Tik om opnieuw te spelen',
+    pausedMsg: 'Spel gepauzeerd', goodLuck: 'Succes!',
+    die_caught: 'Gepakt! 👮', die_spotted: 'Gespot in de zaklamp! 🔦', die_pit: 'In een kuil gevallen! 🕳️',
+    die_zap: 'Geschokt! ⚡', die_boom: 'Boem! 🎱', die_electro: 'Geschokt! ⚡',
+    msg_woke: 'Hij is wakker! Ren!', msg_gate: 'Poort open!', msg_boom: 'Boem!',
+    msg_door_moved: 'Oeps! De deur is bewogen!', msg_ambush: 'Hinderlaag! Ga naar de andere deur!',
+    msg_someone: 'Iemand is wakker geworden!', msg_alarm: '🚨 ALARM!! REN!',
+    msg_wrong: 'Verkeerd! De deur sprong! 🏃', msg_step: 'Kijk uit waar je loopt! 🕳️',
+    msg_pit: 'Er ging een kuil open! 🕳️', msg_trap: 'Het was een val! 🚨',
+    msg_fake_exit: 'Valse uitgang! Ren naar links! ⬅️', msg_collapse: 'De vloer stort in! Ren! 🕳️',
+    msg_slam: 'De poort klapte dicht! 🚧', msg_door_ran: 'De deur is weggerend! 🏃',
+    msg_ambush2: 'Hinderlaag! 👮', msg_pit2: 'Er ging een kuil open in de vloer! 🕳️',
+    msg_dark: 'Stroomstoring! 🌑', msg_key: 'Uitgang op slot! Zoek de sleutel 🗝️',
+    msg_two_doors: 'Twee deuren?! Kies verstandig! 🤔', msg_dizzy: 'Duizelig! Besturing omgekeerd! 😵',
+    msg_double: 'Dubbele instorting! 🕳️', msg_ball: 'Sloopbal komt eraan! 🎱',
+    msg_fake_door: 'Valse-deur val! 🚪', msg_fake_left: 'Valse deur! Ga naar links! 🚪',
+    wings: ['Celblok','Douchevleugel','Keukenvleugel','Wasserijvleugel','Binnenplaats','Ziekenboeg','Werkplaatsen','Bibliotheekvleugel','Kerker vleugel','Admin vleugel','Bewakersvleugel','Controlekamer','Riooltunnels','Wachttoren','Buitenmuur']
+  }
+};
+
+let lang = 'en';
+try { lang = localStorage.getItem('pb_lang') || (navigator.language || 'en').slice(0,2); } catch(e){}
+if (!LANGS[lang]) lang = 'en';
+
+const t = (k, vars) => {
+  let s = (LANGS[lang] && LANGS[lang][k]) || LANGS.en[k] || k;
+  if (vars) for (const [a,b] of Object.entries(vars)) s = s.replace('{'+a+'}', b);
+  return s;
+};
+
+const LANG_NAMES = {
+  en:'English', he:'עברית', es:'Español', ar:'العربية',
+  fr:'Français', de:'Deutsch', pt:'Português', ru:'Русский',
+  it:'Italiano', ja:'日本語', ko:'한국어', zh:'中文',
+  tr:'Türkçe', pl:'Polski', nl:'Nederlands'
+};
+
+const applyLang = () => {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = (lang === 'he' || lang === 'ar') ? 'rtl' : 'ltr';
+  $('title').textContent = t('title');
+  $('desc').innerHTML = t('desc');
+  const go = $('go');
+  go.textContent = lv ? t('cont') + (lv + 1) + ' ▶' : t('play');
+  $('again').textContent = t('startOver');
+  $('skip').textContent = t('skip');
+  $('pause').textContent = paused ? t('resume') : t('pause');
+  $('help').textContent = t('help');
+  // language buttons
+  const bar = $('langbar');
+  bar.innerHTML = '';
+  for (const code of Object.keys(LANG_NAMES)) {
+    const b = document.createElement('button');
+    b.textContent = LANG_NAMES[code];
+    if (code === lang) b.classList.add('active');
+    b.onclick = () => { lang = code; try{localStorage.setItem('pb_lang', lang);}catch(e){} applyLang(); };
+    bar.appendChild(b);
+  }
+};
+
+// Load saved progress safely
+try { const saved = JSON.parse(localStorage.getItem('pb_en_v1')); if (Array.isArray(saved)) { lv = saved[0]; deaths = saved[1]; } } catch (e) {}
+try { const savedBest = JSON.parse(localStorage.getItem('pb_en_best')); if (savedBest && typeof savedBest === 'object' && !Array.isArray(savedBest)) bestTimes = savedBest; } catch (e) {}
+try {
+  const meta = JSON.parse(localStorage.getItem('pb_en_meta_v2'));
+  if (meta && typeof meta === 'object') {
+    if (Number.isFinite(meta.stars)) stars = Math.max(0, meta.stars|0);
+    if (Number.isFinite(meta.streak)) streak = Math.max(0, meta.streak|0);
+    if (Number.isFinite(meta.bestStreak)) bestStreak = Math.max(0, meta.bestStreak|0);
+    if (meta.unlocked && typeof meta.unlocked === 'object') unlocked = { ...unlocked, ...meta.unlocked };
+    if (meta.equipped && typeof meta.equipped === 'object') equipped = { ...equipped, ...meta.equipped };
+  }
+} catch (e) {}
+const save = () => {
+  try {
+    localStorage.setItem('pb_en_v1', JSON.stringify([lv, deaths]));
+    localStorage.setItem('pb_en_best', JSON.stringify(bestTimes));
+    localStorage.setItem('pb_en_meta_v2', JSON.stringify({ stars, streak, bestStreak, unlocked, equipped }));
+  } catch (e) {}
+};
+
+function calcStarsEarned(levelIndex, timeSec, deathsThisLevel) {
+  // Base stars scale gently with level so high endless stages feel rewarding
+  let base = 3 + Math.min(12, Math.floor(levelIndex / 15));
+  // Speed bonus: finish under soft target
+  const target = 18 + Math.min(25, levelIndex * 0.08);
+  if (timeSec <= target * 0.55) base += 5;
+  else if (timeSec <= target * 0.75) base += 3;
+  else if (timeSec <= target) base += 1;
+  // Clean run
+  if (deathsThisLevel === 0) base += 4;
+  // Streak multiplier (applied after)
+  const mult = 1 + Math.min(1.5, streak * 0.08);
+  return Math.max(1, Math.round(base * mult));
+}
+
+function awardLevelWin() {
+  let earned = calcStarsEarned(lv, elapsed, levelDeaths);
+  let extra = '';
+  // Mission bonus
+  if (mission && missionDone) {
+    earned += mission.reward;
+    extra += `  🎯+${mission.reward}`;
+  }
+  // Boss clear bonus
+  if (specialMode === 'boss') {
+    const b = 12 + Math.min(20, Math.floor(lv / 20));
+    earned += b;
+    extra += `  👹+${b}`;
+  }
+  // Treasure room bonus is collected live; still give clear bonus
+  if (specialMode === 'treasure') {
+    earned += 5;
+    extra += '  💎+5';
+  }
+  stars += earned;
+  streak++;
+  if (streak > bestStreak) bestStreak = streak;
+  lastEarn = earned;
+  earnMsg = `+${earned} ⭐` + (levelDeaths === 0 ? '  clean!' : '') + (streak >= 3 ? `  🔥x${streak}` : '') + extra;
+  earnT = 2.8;
+  // Milestone free unlocks
+  if (lv + 1 >= 50 && !unlocked.title_runner) unlocked.title_runner = 1;
+  if (lv + 1 >= 100 && !unlocked.title_ghost) unlocked.title_ghost = 1;
+  if (bestStreak >= 15 && !unlocked.trail_stars) unlocked.trail_stars = 1;
+  if (lv + 1 >= 200 && !unlocked.title_endless) unlocked.title_endless = 1;
+  if (specialMode === 'boss' && lv + 1 >= 30 && !unlocked.color_gold) unlocked.color_gold = 1;
+  save();
+  updateMetaBar();
+}
+
+function pickMission() {
+  const opts = [
+    { id: 'clean', label: (t('missionClean') || 'No deaths this stage'), check: () => levelDeaths === 0, reward: 4 },
+    { id: 'fast', label: (t('missionFast') || 'Escape under 12s'), check: () => elapsed <= 12, reward: 5 },
+    { id: 'fast2', label: (t('missionFast2') || 'Escape under 18s'), check: () => elapsed <= 18, reward: 3 },
+    { id: 'streak', label: (t('missionStreak') || 'Keep the streak alive'), check: () => levelDeaths === 0, reward: 3 },
+  ];
+  if (lv < 3) return opts[0];
+  return opts[lv % opts.length];
+}
+
+function setupBoss() {
+  specialMode = 'boss';
+  // Warden boss: large slow chaser with sweeping flashlight, exit locked until you grab a badge
+  KEY(leftish() ? 7.4 : 1.6, 6.5, '🎖️');
+  const bx = 4.5, by = 5.5;
+  boss = {
+    x: bx, y: by, a: 0, v: 1.15 + Math.min(1.1, lv * 0.012),
+    r: 0.55, hpPulse: 0, kind: 'warden'
+  };
+  // A couple support hazards
+  if (lv >= 20) laser(7.2, 1.0, 0);
+  if (lv >= 40) CAM(0.5, 9, 0, 1.2);
+  say(t('bossStart') || 'WARDEN INCOMING! Grab the badge 🎖️');
+  [180, 220, 160, 120].forEach((f, i) => setTimeout(() => beep(f, .18, 'sawtooth'), i * 70));
+}
+
+function setupTreasure() {
+  specialMode = 'treasure';
+  // Quiet vault: fewer guards, shiny chest, optional risk for more stars
+  treasure = { x: 4.5, y: 6.5, got: false, big: Math.random() < 0.35 };
+  BOX(2.2, 8.5); BOX(6.8, 8.5);
+  // One sleepy guard only
+  const e = chaser(4.5, 3.5, 1.5, false);
+  events.push({ near: [4.5, 6.5], r: 2.5, f: () => { e.chase = true; say(t('msg_woke')); } });
+  say(t('treasureStart') || 'Secret vault! Grab the treasure 💎');
+  beep(660, .15, 'triangle'); beep(880, .2, 'triangle');
+}
+
+function leftish() { return Math.random() < 0.5; }
+
+function buildSpecialLevel() {
+  // Shared shell layout for boss / treasure so route stays readable
+  P.x = 4.5; P.y = 12;
+  E.x = E.tx = 4.5;
+  W(0, 9.2, 3.2, .45); W(5.8, 9.2, 3.2, .45);
+  W(0, 6.0, 2.4, .45); W(6.6, 6.0, 2.4, .45);
+  W(0, 3.2, 3.0, .45); W(6.0, 3.2, 3.0, .45);
+}
+
+function updateMetaBar() {
+  const el = $('metaBar');
+  if (!el) return;
+  const titleItem = SHOP.find(s => s.id === equipped.title);
+  const titleStr = (titleItem && titleItem.id !== 'title_none' && unlocked[titleItem.id]) ? ` · ${titleItem.emoji} ${titleItem.name}` : '';
+  el.hidden = false;
+  el.textContent = `⭐ ${stars}  ·  🔥 ${streak} (best ${bestStreak})${titleStr}`;
+}
+
+function openShop() {
+  paused = true;
+  $('pause').textContent = t('resume');
+  const panel = $('shopPanel');
+  panel.hidden = false;
+  $('shopTitle').textContent = t('shopTitle') || '⭐ Reward Shop';
+  $('shopStars').textContent = `⭐ ${stars}`;
+  $('shopClose').textContent = t('shopClose') || 'Close';
+  const grid = $('shopGrid');
+  grid.innerHTML = '';
+  SHOP.forEach(item => {
+    const div = document.createElement('div');
+    const owned = !!unlocked[item.id];
+    const isEq = equipped[item.cat] === item.id;
+    div.className = 'item' + (owned ? ' owned' : '') + (isEq ? ' equipped' : '');
+    const status = isEq ? (t('equipped') || 'Equipped') : owned ? (t('equip') || 'Equip') : `${item.price} ⭐`;
+    div.innerHTML = `<div style="font-size:28px">${item.emoji}</div><div>${item.name}</div><div class="price">${status}</div>`;
+    div.onclick = () => {
+      if (owned) {
+        equipped[item.cat] = item.id;
+        save();
+        openShop();
+        return;
+      }
+      if (stars >= item.price) {
+        stars -= item.price;
+        unlocked[item.id] = 1;
+        equipped[item.cat] = item.id;
+        save();
+        updateMetaBar();
+        openShop();
+        beep(660, .12, 'triangle');
+        beep(880, .15, 'triangle');
+      } else {
+        say(t('needStars') || 'Not enough stars!');
+        beep(120, .2, 'sawtooth');
+      }
+    };
+    grid.appendChild(div);
+  });
+}
+function closeShop() {
+  $('shopPanel').hidden = true;
+  updateMetaBar();
+}
+
+// Web Audio API sound effects
+function beep(f, d = .1, type = 'square') {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const o = AC.createOscillator(), n = AC.createGain();
+    o.type = type;
+    o.frequency.value = f;
+    n.gain.setValueAtTime(.07, AC.currentTime);
+    n.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d);
+    o.connect(n);
+    n.connect(AC.destination);
+    o.start();
+    o.stop(AC.currentTime + d);
+  } catch (e) {}
+}
+
+// Level building helpers
+const W = (...r) => walls.push(r);
+const PIT = (x, y, w, h, d = 0) => pits.push({ x, y, w, h, o: d > 0 ? 0 : .01, d });
+const ON = (y, f) => events.push({ y, f });
+const BALL = (x, y, vx, vy) => balls.push({ x, y, vx, vy });
+const BTN = (x, y, f) => {
+  buttons.push({ x, y });
+  events.push({ near: [x, y], r: .6, f: () => { buttons = buttons.filter(b => b.x != x || b.y != y); f(); } });
+};
+const patrol = (x1, y1, x2, y2, v) => guards.push({ x: x1, y: y1, a: 0, v, p: [[x2, y2], [x1, y1]], i: 0 });
+const spin = (x, y, s, a = 0) => guards.push({ x, y, a, s });
+const chaser = (x, y, v, awake) => { const e = { x, y, a: 1.57, v, chase: awake }; guards.push(e); return e; };
+const laser = (y, v, ph = 0) => lasers.push({ y, v, ph, gx: 4.5 });
+const KEY = (x, y, i = '🔑') => need.push({ x, y, i });
+const BOX = (x, y) => boxes.push({ x, y });
+const TUN = (x, y, bx, by) => tunnels.push({ x, y, bx, by });
+const GATE = (y, x, w, p, ph = 0) => gates.push({ y, x, w, p, ph });
+const gateOn = z => (time + z.ph) % z.p < z.p / 2;
+const DOG = (a, b, c, d, v) => { patrol(a, b, c, d, v); guards[guards.length - 1].dog = 1; };
+const CAM = (x, y, base, sp) => guards.push({ x, y, a: base, base, sp, cam: 1 });
+const isOpen = () => (!key || key.got) && need.every(k => k.got);
+const near = (o, r) => Math.hypot(P.x - o.x, P.y - o.y) < r;
+const say = t => { msg = t; hint = 3; };
+
+// Core 50 Levels
+const LV = [
+  ['Leave the Cell', () => { W(0, 6, 6, .6); }],
+  ['First Guard 👮', () => { patrol(1, 6, 8, 6, 1.6); }],
+  ['The Hallway', () => { W(0, 9, 6, .6); W(3, 4, 6, .6); patrol(1, 6.5, 8, 6.5, 1.8); }],
+  ['Two Guards', () => { patrol(1, 8, 8, 8, 1.8); patrol(8, 4.5, 1, 4.5, 2); }],
+  ['Grab the Key 🔑', () => { key = { x: 8, y: 6 }; patrol(1, 4, 8, 4, 1.8); }],
+  ['Shh... He is Asleep', () => { const e = chaser(4.5, 6, 2, false); W(2, 8, 5, .6); ON(5, () => { e.chase = true; say(t('msg_woke')); }); }],
+  ['Press the Button 🔴', () => { W(0, 4, 9, .6); BTN(8, 8, () => { walls = []; say(t('msg_gate')); }); patrol(1, 6, 7, 6, 1.6); }],
+  ['Spinning Spotlight 🔦', () => { spin(4.5, 6, 1.3); }],
+  ['Slamming Gate', () => { ON(9, () => { W(0, 7, 6, .6); say(t('msg_boom')); }); ON(5.5, () => W(3, 4, 6, .6)); patrol(1, 2.8, 8, 2.8, 1.8); }],
+  ['Prison Yard', () => { W(2, 8.5, 2, 1); W(5, 5.5, 2, 1); patrol(1, 7, 8, 7, 2); patrol(8, 3.5, 1, 3.5, 2); }],
+  ['Shy Door 🙃', () => { ON(4, () => { E.tx = 1.2; say(t('msg_door_moved')); }); patrol(2, 6, 7, 6, 2); }],
+  ['Lights Out 🌙', () => { F.dark = 1; patrol(1, 8, 8, 8, 1.6); patrol(8, 4, 1, 4, 1.8); }],
+  ['Two Spotlights', () => { spin(2, 7.5, 1.4); spin(7, 4, -1.4, 2); }],
+  ['Dungeon Key', () => { key = { x: 1, y: 2 }; W(0, 3.5, 5.5, .6); W(3.5, 8, 5.5, .6); patrol(1, 6, 8, 6, 2.2); }],
+  ['The Chase 🚨', () => { chaser(2, 13, 1.7, true); chaser(7, 13, 1.5, true); W(0, 8, 6, .6); W(3, 4, 6, .6); }],
+  ['Fake Door', () => { E.x = E.tx = 1.5; fake = { x: 7.5, y: 1 }; events.push({ near: [7.5, 1], f: () => { fake = 0; chaser(8, 1, 1.8, true); say(t('msg_ambush')); } }); patrol(1, 7, 8, 7, 2.2); }],
+  ['Three on Shift', () => { patrol(1, 9, 8, 9, 1.8); patrol(8, 6, 1, 6, 2.1); patrol(1, 3.5, 8, 3.5, 2.3); }],
+  ['Sleeping Guards 💤', () => { [[2, 8, 10], [7, 5, 7]].forEach(([x, y, at]) => { const e = chaser(x, y, 1.9, false); ON(at, () => { e.chase = true; say(t('msg_someone')); }); }); patrol(1, 2.8, 8, 2.8, 2); }],
+  ['Guard Wing', () => { F.dark = 1; key = { x: 8, y: 5 }; spin(4.5, 6.5, 1.3); patrol(1, 3, 8, 3, 1.8); }],
+  ['Guard Dog 🐕', () => { DOG(1, 7, 8, 7, 2.2); DOG(8, 4, 1, 4, 1.8); }],
+  ['Security Cameras 📹', () => { CAM(.5, 8, 0, 1); CAM(8.5, 4, 3.14, 1.2); }],
+  ['Hide in a Barrel 🛢️', () => { patrol(1, 6, 8, 6, 2.6); BOX(4.5, 7.5); BOX(4.5, 4.5); }],
+  ['Electric Fence ⚡', () => { GATE(6, 0, 9, 3); patrol(1, 3.5, 8, 3.5, 1.8); }],
+  ['Two Keys', () => { KEY(1, 9); KEY(8, 4); patrol(1, 6.5, 8, 6.5, 1.8); }],
+  ['The Tunnel 🕳️', () => { W(0, 6, 9, .6); TUN(1, 8, 8, 4); patrol(2, 3, 7, 3, 1.6); }],
+  ['Steal a Uniform 👕', () => { KEY(8, 9, '👕'); DOG(1, 6, 8, 6, 2.4); patrol(8, 3, 1, 3, 1.8); }],
+  ['Dog and Guard', () => { DOG(1, 8, 8, 8, 2.6); patrol(8, 4.5, 1, 4.5, 2); KEY(8, 6); }],
+  ['Camera Room', () => { CAM(.5, 9, 0, 1.4); CAM(8.5, 6, 3.14, 1.2); CAM(.5, 3, 0, 1); KEY(1, 6); }],
+  ['Two Electric Gates', () => { GATE(8, 0, 9, 3); GATE(4, 0, 9, 3, 1.5); DOG(1, 6, 8, 6, 2); }],
+  ['The Kennel', () => { DOG(1, 9, 8, 9, 2); DOG(8, 6, 1, 6, 2.5); DOG(1, 3, 8, 3, 3); }],
+  ['Hide and Seek', () => { BOX(1.5, 8); BOX(7.5, 6); BOX(1.5, 4); patrol(1, 7, 8, 7, 2.4); patrol(8, 5, 1, 5, 2.6); }],
+  ['The Kitchen 🍲', () => { W(2, 9, 2, 1); W(5, 7, 2, 1); W(2, 5, 2, 1); W(5, 3, 2, 1); patrol(1, 8.5, 8, 8.5, 1.6); DOG(1, 4.5, 8, 4.5, 2); }],
+  ['Three Keys', () => { KEY(1, 10); KEY(8, 6); KEY(1, 2); patrol(1, 8, 8, 8, 1.7); DOG(8, 4, 1, 4, 2.2); }],
+  ['Double Tunnel', () => { W(0, 8, 9, .6); W(0, 4, 9, .6); TUN(8, 10, 1, 6.5); TUN(8, 6, 1, 2.5); patrol(3, 6, 7, 6, 1.6); }],
+  ['Night in Prison 🌙', () => { F.dark = 1; DOG(1, 7, 8, 7, 2.2); BOX(4.5, 8.5); KEY(8, 4); }],
+  ['Button & Camera', () => { W(0, 4, 9, .6); BTN(1, 6, () => { walls = []; say(t('msg_gate')); }); CAM(8.5, 7, 3.14, 1.2); patrol(2, 8.5, 7, 8.5, 1.8); }],
+  ['Do Not Wake Him', () => { KEY(4.5, 5); const e = chaser(4.5, 4, 1.8, false); events.push({ near: [4.5, 5], r: 1.2, f: () => { e.chase = true; say('He woke up!'); } }); }],
+  ['The Big Yard', () => { CAM(.5, 7, 0, 1); patrol(1, 9, 8, 9, 2.2); DOG(8, 4, 1, 4, 2.6); BOX(7, 7); KEY(1, 3); }],
+  ['Gate and Dog', () => { GATE(7, 0, 9, 4); DOG(1, 5, 8, 5, 2.5); patrol(8, 3, 1, 3, 2); }],
+  ['The Ambush', () => { KEY(8, 8); ON(7, () => { chaser(.5, 4, 1.7, true); say('Ambush! 🚨'); }); ON(4, () => { chaser(8.5, 1, 1.6, true); }); }],
+  ['Double Shift', () => { patrol(1, 8, 8, 8, 2.2); patrol(8, 8, 1, 8, 2.2); KEY(4.5, 4); BOX(1.5, 6); }],
+  ['The Rooftop', () => { CAM(4.5, 5.5, 1.57, 1.3); spin(1.5, 8, 1.5); spin(7.5, 3, -1.5); KEY(8, 6); }],
+  ['Door and Dog', () => { ON(4, () => { E.tx = 7.8; say(t('msg_door_moved')); }); DOG(1, 6, 8, 6, 2.3); patrol(8, 9, 1, 9, 1.6); }],
+  ['Police Armory', () => { KEY(8, 10, '👮'); KEY(1, 5); GATE(7.5, 0, 9, 3.5); CAM(.5, 3, 0, 1.2); }],
+  ['Dark Dungeon', () => { F.dark = 1; CAM(.5, 7, 0, 1); patrol(8, 4, 1, 4, 1.8); BOX(4.5, 5.5); KEY(1, 9); }],
+  ['Pack of Dogs 🐕', () => { [2, 7].forEach((x, i) => { chaser(x, 13, 1.6 + i * .2, true).dog = 1; }); W(0, 8, 6, .6); W(3, 4, 6, .6); }],
+  ['Warden Office', () => { KEY(1, 1.5); W(2.5, 0, .5, 3); patrol(1, 5, 8, 5, 2.4); CAM(8.5, 8, 3.14, 1.1); }],
+  ['Night Watch', () => { patrol(1, 9, 8, 9, 2); patrol(8, 6, 1, 6, 2.4); patrol(1, 3, 8, 3, 2.8); BOX(1.5, 7.5); BOX(7.5, 4.5); }],
+  ['Almost Out', () => { GATE(9, 0, 9, 3); DOG(1, 7, 8, 7, 2.6); CAM(.5, 5, 0, 1.2); KEY(8, 3); patrol(8, 2.5, 3, 2.5, 1.6); }],
+  ['End of Yard Wing 🏁', () => { key = { x: 1, y: 8 }; W(0, 5, 5.5, .6); patrol(8, 7, 3, 7, 2); spin(6.5, 3, 1.5); events.push({ key: 1, f: () => { chaser(4.5, 13, 1.7, true); say(t('msg_alarm')); } }); }]
+];
+
+// Twist levels scattered across the campaign
+const TWISTS = [
+  ['Mirage Doors 🚪', () => { E.x = E.tx = 7.8; fake = { x: 1.2, y: 1 }; events.push({ near: [1.2, 1], f: () => { fake = 0; PIT(1, 2, 2, 1); say('Fake door! Watch the floor! 🕳️'); } }); patrol(1, 6.5, 8, 6.5, 2.2); }],
+  ['Crumbling Hallway', () => { ON(9, () => { PIT(3, 7, 3, 1); say('Floor dropping! 🧱'); }); ON(5, () => { PIT(1, 4, 3, 1); PIT(5, 4, 3, 1); }); patrol(1, 2.5, 8, 2.5, 2); }],
+  ['Dizzy Escape 🌀', () => { ON(7.5, () => { F.rev = 1; say('Controls reversed! 😵'); }); patrol(1, 5.5, 8, 5.5, 1.8); KEY(8, 9); }],
+  ['Slippery Floor 🧊', () => { F.ice = 1; say('Slippery floor! 🧊'); patrol(1, 7, 8, 7, 1.9); DOG(8, 4, 1, 4, 2.1); }],
+  ['Three Doors, One Exit', () => { E.x = E.tx = 4.5; fake = { x: 1.2, y: 1 }; events.push({ near: [1.2, 1], f: () => { fake = 0; E.tx = 7.8; say(t('msg_wrong')); } }); patrol(1, 6, 8, 6, 2.4); }],
+  ['Trapdoor Alley', () => { ON(8.5, () => { PIT(2, 6, 2, 1); PIT(6, 6, 2, 1); }); ON(4.5, () => { PIT(4, 3, 2, 1); say(t('msg_step')); }); DOG(1, 4.5, 8, 4.5, 2.2); }],
+  ['Ghost Walls 👻', () => { F.ghost = 1; W(0, 8, 6, .6); W(3, 5, 6, .6); W(0, 2.5, 5, .6); patrol(1, 6.5, 8, 6.5, 1.9); }],
+  ['Bouncing Chaos 🎱', () => { BALL(1, 8, 2.6, 1.8); BALL(8, 5, -2.6, -1.6); ON(6, () => { PIT(3.5, 4.5, 2, 1); say(t('msg_pit')); }); }],
+  ['Fake Key Trap 🔑', () => { key = { x: 7.8, y: 6 }; events.push({ near: [7.8, 6], r: 1.1, f: () => { PIT(6.5, 5.5, 2, 1); chaser(1, 6, 1.9, true); say(t('msg_trap')); } }); patrol(1, 8.5, 8, 8.5, 2); }],
+  ['The Grand Twist 🏆', () => { E.x = E.tx = 1.5; fake = { x: 7.5, y: 1 }; events.push({ near: [7.5, 1], f: () => { fake = 0; PIT(6.5, 1.5, 2, 1); say(t('msg_fake_exit')); } }); ON(7, () => { PIT(3.5, 5.5, 2, 1); chaser(4.5, 13, 1.8, true); say(t('msg_collapse')); }); DOG(1, 4, 8, 4, 2.4); }]
+];
+[3, 7, 12, 17, 22, 28, 34, 40, 46, 52].forEach((pos, idx) => LV.splice(pos, 0, TWISTS[idx]));
+
+// Dynamic mid-level surprises – many unexpected events
+function surprise(k) {
+  // Same surprise ideas — sharper timing, safer placement, clearer payoffs.
+  const left = () => P.x < 4.5;
+  const side = () => left() ? 1 : -1;
+  const tell = (msg, tone = 220) => { say(msg); shake = .28; beep(tone, .28, 'sawtooth'); };
+  const safePit = (x, y, w = 1.7, h = 1.1) => {
+    // Never open a pit under the player's feet
+    if (Math.abs(P.x - (x + w / 2)) < 1.2 && Math.abs(P.y - (y + h / 2)) < 1.2) {
+      x = P.x < 4.5 ? 5.8 : 1.2;
+    }
+    PIT(x, y, w, h);
+  };
+  const list = [
+    // 0 Gate slam — blocks the side the player is on, leaves a clear gap on the other side
+    () => ON(8.2, () => {
+      const L = left();
+      if (L) W(0, 6.5, 5.2, .5); else W(3.8, 6.5, 5.2, .5);
+      tell(t('msg_slam'), 180);
+    }),
+    // 1 Door runs away — then hints with a soft second shift if player stalls
+    () => {
+      ON(5.5, () => {
+        E.tx = E.x < 4.5 ? 7.6 : 1.4;
+        tell(t('msg_door_ran'), 260);
+      });
+      ON(2.8, () => {
+        if (Math.abs(P.x - E.x) > 2.5) {
+          E.tx = 4.5;
+          say(t('msg_door_moved'));
+        }
+      });
+    },
+    // 2 Ambush chaser — spawns behind/beside, not on top of the player
+    () => ON(7, () => {
+      const cx = left() ? 8.4 : 0.6;
+      const cy = Math.max(2.5, Math.min(10.5, P.y - 0.8));
+      chaser(cx, cy, 1.65, true);
+      tell(t('msg_ambush2'), 200);
+    }),
+    // 3 Path pit — opens just ahead on the route, not randomly far away
+    () => ON(8, () => {
+      const px = Math.max(1.1, Math.min(6.2, P.x - 0.4 + (Math.random() - .5)));
+      safePit(px, Math.max(3.5, P.y - 3.2), 1.9, 1.15);
+      tell(t('msg_pit2'), 150);
+    }),
+    // 4 Darkness with a short warning pulse
+    () => ON(8.5, () => {
+      tell(t('msg_dark'), 140);
+      F.dark = 1;
+    }),
+    // 5 Locked exit — key placed on the open side of the map
+    () => ON(7.8, () => {
+      KEY(left() ? 7.6 : 1.4, 5.2, '🗝️');
+      tell(t('msg_key'), 300);
+      beep(520, .12, 'triangle');
+    }),
+    // 6 Two doors — real exit swaps; fake is marked by a slightly delayed ambush if chosen
+    () => ON(6.2, () => {
+      if (fake) return;
+      E.tx = 1.5;
+      fake = { x: 7.5, y: 1 };
+      events.push({ near: [7.5, 1], r: 1.0, f: () => {
+        fake = 0;
+        chaser(7.5, 2.2, 1.8, true);
+        tell(t('msg_fake_left'), 180);
+      }});
+      tell(t('msg_two_doors'), 240);
+    }),
+    // 7 Reverse controls — temporary, then restores so it stays fair
+    () => ON(6, () => {
+      F.rev = 1;
+      tell(t('msg_dizzy'), 200);
+      events.push({ y: 2.8, f: () => { F.rev = 0; say(t('msg_open') || 'Controls back!'); } });
+    }),
+    // 8 Double pits with a safe center lane
+    () => ON(8, () => {
+      safePit(0.9, 5.4, 2.1, 1.15);
+      safePit(6.0, 5.4, 2.1, 1.15);
+      tell(t('msg_double'), 160);
+    }),
+    // 9 Wrecking ball aimed across the player's lane
+    () => ON(7.2, () => {
+      const fromLeft = !left();
+      BALL(fromLeft ? 0.7 : 8.3, Math.max(3, P.y - 1.5), fromLeft ? 2.6 : -2.6, 1.35);
+      tell(t('msg_ball'), 170);
+    }),
+    // 10 Ice — temporary slick zone feel
+    () => ON(6.5, () => {
+      F.ice = 1;
+      tell(t('msg_ice') || 'Slippery floor! 🧊', 210);
+      events.push({ y: 2.5, f: () => { F.ice = 0; } });
+    }),
+    // 11 Ghost walls — brief vanish, walls return near the exit
+    () => ON(5.8, () => {
+      F.ghost = 1;
+      tell(t('msg_ghost') || 'Walls are fading... 👻', 190);
+      events.push({ y: 2.2, f: () => { F.ghost = 0; } });
+    }),
+    // 12 Sleeping guard on the route who wakes when approached
+    () => ON(8, () => {
+      const gx = left() ? 2.2 : 6.8;
+      const e = chaser(gx, 7.5, 1.85, false);
+      events.push({ near: [gx, 7.5], r: 2.2, f: () => { e.chase = true; tell(t('msg_woke'), 220); } });
+    }),
+    // 13 Laser across mid corridor
+    () => ON(7, () => {
+      laser(5.2 + Math.random() * 1.5, 1.15 + Math.random() * 0.5, Math.random() * 4);
+      tell(t('msg_laser') || 'Laser online! ⚡', 260);
+    }),
+    // 14 Barrels for cover right when pressure rises
+    () => ON(7.5, () => {
+      BOX(left() ? 2.4 : 6.6, Math.max(4, P.y - 2));
+      BOX(4.5, Math.max(3.5, P.y - 3.5));
+      tell(t('msg_barrel') || 'Barrels dropped! 🛢️', 240);
+    }),
+    // 15 Guards speed up — only existing ones, capped
+    () => ON(5.8, () => {
+      guards.forEach(g => {
+        if (g.v) g.v = Math.min(3.4, g.v * 1.35);
+        if (g.s) g.s = Math.min(2.8, g.s * 1.25);
+      });
+      tell(t('msg_speed') || 'Guards are rushing! 🚨', 200);
+    }),
+    // 16 Exit teleports to a random safe side
+    () => ON(4.5, () => {
+      E.tx = [1.3, 4.5, 7.7][(Math.random() * 3) | 0];
+      tell(t('msg_teleport') || 'Exit teleported! 🌀', 280);
+    }),
+    // 17 Chaos: short dark + reverse, then clear
+    () => ON(6.8, () => {
+      F.dark = 1; F.rev = 1;
+      tell(t('msg_chaos') || 'Total chaos! 😵🌑', 160);
+      events.push({ y: 3.0, f: () => { F.dark = 0; F.rev = 0; say(t('msg_open') || 'Cleared!'); } });
+    }),
+    // 18 Multiple balls with readable paths
+    () => ON(7.8, () => {
+      BALL(1.2, 8.5, 2.4, -0.4);
+      BALL(7.8, 6.0, -2.2, 0.6);
+      BALL(4.5, 3.5, (Math.random() < .5 ? -1 : 1) * 1.8, 1.5);
+      tell(t('msg_balls') || 'Balls everywhere! 🎱', 170);
+    }),
+    // 19 Wall blocks current lane, then opens after you commit
+    () => ON(8.4, () => {
+      const wx = left() ? 0 : 4.6;
+      W(wx, 5.6, 4.4, .5);
+      tell(t('msg_block') || 'Path blocked! 🚧', 180);
+      events.push({ y: 3.6, f: () => {
+        walls = walls.filter(w => !(w[1] === 5.6 && w[0] === wx));
+        say(t('msg_open') || 'Path cleared!');
+        beep(440, .15, 'triangle');
+      }});
+    }),
+    // 20 Camera on the far wall sweeping inward
+    () => ON(6.5, () => {
+      CAM(left() ? 8.5 : 0.5, 5.5 + Math.random() * 2, left() ? Math.PI : 0, 1.35 + Math.random() * 0.4);
+      tell(t('msg_cam') || 'Security camera activated! 📹', 230);
+    }),
+    // 21 One dog released on the player's side first
+    () => ON(7, () => {
+      if (left()) DOG(1, 8.2, 8, 8.2, 2.15);
+      else DOG(8, 8.2, 1, 8.2, 2.15);
+      tell(t('msg_dogs') || 'Dogs released! 🐕', 190);
+    }),
+    // 22 Floor collapses in a chase sequence toward the exit
+    () => ON(9, () => {
+      tell(t('msg_seq') || 'Floor collapsing in sequence! 🕳️', 150);
+      ON(7.2, () => safePit(P.x < 4.5 ? 1.5 : 5.5, 6.8, 2.0, 1.0));
+      ON(5.2, () => safePit(P.x < 4.5 ? 5.2 : 1.8, 4.5, 2.0, 1.0));
+      ON(3.2, () => safePit(3.5, 2.6, 2.0, 1.0));
+    }),
+    // 23 Fake key — looks valuable, punishes greed, but escape still possible
+    () => ON(7, () => {
+      const kx = left() ? 7.3 : 1.7;
+      key = { x: kx, y: 5.4 };
+      events.push({ near: [kx, 5.4], r: 1.05, f: () => {
+        key = null;
+        safePit(kx - 0.85, 4.9, 1.7, 1.15);
+        chaser(kx, 8.5, 1.7, true);
+        tell(t('msg_trap'), 160);
+      }});
+      tell(t('msg_fakekey') || 'A shiny key... too shiny? 🔑', 320);
+    }),
+    // 24 Camera + soft alarm tone
+    () => ON(7.5, () => {
+      CAM(left() ? 0.5 : 8.5, 6.2, left() ? 0 : Math.PI, 1.55);
+      tell(t('msg_cam') || 'Security camera activated! 📹', 230);
+    }),
+    // 25 Exit plays keep-away twice, then settles
+    () => {
+      ON(8, () => { E.tx = left() ? 7.5 : 1.5; tell(t('msg_door_moved'), 250); });
+      ON(4.5, () => { E.tx = left() ? 1.5 : 7.5; say(t('msg_door_ran')); });
+      ON(2.4, () => { E.tx = 4.5; });
+    },
+    // 26 Emergency button that clears a mid wall after you press it
+    () => ON(9, () => {
+      const bx = left() ? 7.0 : 2.0;
+      BTN(bx, 7.8, () => {
+        walls = walls.filter(w => !(w[1] >= 5.2 && w[1] <= 7.0));
+        say(t('msg_gate'));
+        beep(520, .18, 'triangle');
+      });
+      // Drop a soft blocker so the button matters
+      W(2.2, 5.8, 4.6, .45);
+      tell(t('msg_block') || 'Path blocked! 🚧', 200);
+    }),
+    // 27 Lights out, then power returns near the exit
+    () => ON(7.5, () => {
+      F.dark = 1;
+      tell(t('msg_dark'), 140);
+      events.push({ y: 2.6, f: () => { F.dark = 0; say(t('msg_open') || 'Lights back!'); beep(480, .12, 'triangle'); } });
+    }),
+    // 28 Dual ambush with staggered timing
+    () => {
+      ON(7.2, () => { chaser(left() ? 8.5 : 0.5, 8.0, 1.55, true); tell(t('msg_ambush2'), 200); });
+      ON(5.0, () => { chaser(left() ? 0.5 : 8.5, 5.5, 1.7, true); });
+    },
+    // 29 Balls roll down the open corridor
+    () => ON(8.2, () => {
+      BALL(2.0, 2.2, 0.6, 2.3);
+      BALL(7.0, 3.0, -0.5, 2.0);
+      tell(t('msg_balls') || 'Balls everywhere! 🎱', 170);
+    }),
+    // 30 Short lateral shove / teleport — never into a wall edge
+    () => ON(6, () => {
+      const nx = Math.max(1.4, Math.min(7.6, P.x + side() * -2.4));
+      P.x = nx;
+      shake = .42;
+      tell(t('msg_teleport') || 'Teleported! 🌀', 300);
+    }),
+    // 31 Spotlight spinner mid-map
+    () => ON(7.2, () => {
+      spin(4.5, 6.2, 1.35 + Math.random() * 0.4);
+      tell(t('msg_someone'), 210);
+    }),
+    // 32 Pit near the exit forces a last-second weave
+    () => ON(3.8, () => {
+      safePit(E.x - 1.1, 2.15, 2.2, 1.05);
+      tell(t('msg_pit'), 150);
+    })
+  ];
+  list[k % list.length]();
+}
+
+const getWings = () => (LANGS[lang] && LANGS[lang].wings) || LANGS.en.wings;
+const rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const exitX = n => n < 60 ? 4.5 : [1.2, 4.5, 7.8][rng(n * 7 + 3)() * 3 | 0];
+
+// Procedural levels 61–160
+function gen(n) {
+  // Every endless stage is generated from its index: the same stage always
+  // has the same layout, and each one keeps a clear route from spawn to exit.
+  const r = rng(n * 0x45d9f3b + 0x2710);
+  // Difficulty keeps climbing past 160, then soft-caps so stages stay fair but tense
+  const difficulty = Math.min(1.55, Math.max(0, (n - 60) / 280 + Math.max(0, n - 160) * 0.0018));
+  const exit = exitX(n);
+  P.x = exitX(n - 1);
+  E.x = E.tx = exit;
+
+  // Three cross-hall barriers create a readable zig-zag route. The openings
+  // are wide enough for the player and alternate in a controlled pattern.
+  const rows = [9.4, 6.5, 3.6];
+  const base = [2.0, 6.9, 4.45, 2.8, 6.1, 4.45];
+  const shift = (Math.floor((n - 60) / 6) % 3) - 1;
+  const gapCenters = [];
+  rows.forEach((y, i) => {
+    const center = Math.max(1.55, Math.min(7.45, base[(n + i * 2) % base.length] + shift * .35));
+    gapCenters.push(center);
+    const gap = 2.05;
+    const left = center - gap / 2;
+    const right = center + gap / 2;
+    if (left > .15) W(0, y, left, .48);
+    if (right < 8.85) W(right, y, 9 - right, .48);
+  });
+
+  // Guard patrols stay in open corridors, with speed increasing only to a cap.
+  const speed = 1.35 + difficulty * .75;
+  const patrolRows = [8.0, 5.1, 2.25];
+  patrolRows.forEach((y, i) => {
+    if (r() < .48 + difficulty * .38) {
+      const leftToRight = (n + i) % 2 === 0;
+      patrol(leftToRight ? .75 : 8.25, y, leftToRight ? 8.25 : .75, y, speed + r() * .18);
+    }
+  });
+
+  // A small number of optional hazards vary by stage number without stacking
+  // surprise events on top of the generated layout.
+  const motif = n % 8;
+  if (motif === 0 || motif === 4) {
+    const y = motif === 0 ? 7.2 : 4.25;
+    laser(y, .85 + difficulty * .55, r() * 6.28);
+  } else if (motif === 1 || motif === 5) {
+    const x = motif === 1 ? 1.45 : 7.55;
+    BOX(x, motif === 1 ? 5.7 : 8.0);
+    if (difficulty > .25) CAM(x < 4 ? 8.5 : .5, 2.0 + r() * 2, r() * 6.28, .75 + difficulty * .45);
+  } else if (motif === 2 || motif === 6) {
+    GATE(motif === 2 ? 7.2 : 4.25, .35, 8.3, 3.6 - difficulty * .55, r() * 3.6);
+  } else if (motif === 3 || motif === 7) {
+    const x = 1.1 + r() * 6.8;
+    BALL(x, 5.7, (r() < .5 ? -1 : 1) * (1.3 + difficulty * .65), 1.0 + r() * .6);
+  }
+
+  // Keys are occasional, always placed in the open corridor, never behind a wall.
+  if (n % 5 === 2) KEY(gapCenters[1], 5.35);
+  if (n % 11 === 7 && difficulty > .15) {
+    const x = exit < 4.5 ? 7.5 : 1.5;
+    fake = { x, y: 1.1 };
+  }
+  // High-level spice: extra chasers, ice floors, reverse controls chance
+  if (n >= 180 && r() < 0.22 + Math.min(0.25, (n - 180) * 0.0006)) {
+    chaser(exit < 4.5 ? 7.2 : 1.8, 10.5, 1.5 + difficulty * 0.35, false);
+  }
+  if (n >= 220 && r() < 0.18) F.ice = 1;
+  if (n >= 300 && n % 17 === 0) F.rev = 1;
+  if (n >= 250 && r() < 0.2) {
+    const y = 7.5;
+    laser(y, 1.0 + difficulty * 0.4, r() * 6.28);
+  }
+  if (n >= 350 && r() < 0.15) {
+    DOG(1, 8.5, 8, 8.5, 2.0 + difficulty * 0.3);
+  }
+}
+
+const _wingsEn = LANGS.en.wings;
+// Keep the first 160 handcrafted/procedural stages, then append stages only as the player reaches them.
+for (let i = 60; i < 160; i++) LV.push([_wingsEn[(i / 10 | 0) % _wingsEn.length] + ' · Part ' + (i % 10 + 1), () => gen(i)]);
+function ensureLevel(n) {
+  while (LV.length <= n) {
+    const index = LV.length;
+    const wing = _wingsEn[Math.floor(index / 10) % _wingsEn.length];
+    const cycle = Math.floor(index / 160) + 1;
+    LV.push([wing + ' · Endless ' + cycle + ' / ' + (index % 10 + 1), () => gen(index)]);
+  }
+}
+
+function load() {
+  ensureLevel(lv);
+  winT = 0;
+  levelStart = performance.now() / 1000;
+  elapsed = 0;
+  P = { x: 4.5, y: 12, a: -1.57, lit: 0, vx: 0, vy: 0 };
+  E = { x: 4.5, y: 1, tx: 4.5 };
+  need = []; gates = []; boxes = []; tunnels = []; F = {}; balls = []; buttons = [];
+  fake = 0; walls = []; guards = []; pits = []; lasers = []; events = []; key = null;
+  time = 0; dead = 0; parts = [];
+  boss = null; treasure = null; mission = null; missionDone = false; specialMode = null;
+  levelDeaths = 0;
+  const wings = getWings();
+
+  // Special stages: boss every 10 levels (from 10), rare treasure otherwise
+  const isBoss = lv >= 10 && lv % 10 === 9; // levels 10,20,30... (0-index: 9,19,29)
+  const isTreasure = !isBoss && lv >= 4 && Math.random() < (0.10 + Math.min(0.08, lv * 0.001));
+
+  if (isBoss) {
+    buildSpecialLevel();
+    setupBoss();
+    say(t('bossStart') || 'WARDEN INCOMING! Grab the badge 🎖️');
+  } else if (isTreasure) {
+    buildSpecialLevel();
+    setupTreasure();
+  } else {
+    say(lv && lv % 10 === 0 ? t('entered') + wings[(lv / 10 | 0) % wings.length] + '!' : LV[lv][0]);
+    LV[lv][1]();
+    // Missions on normal stages
+    mission = pickMission();
+    missionDone = false;
+    // Unpredictable twists
+    {
+      const pool = 33;
+      const used = new Set();
+      const pick = () => {
+        let n, tries = 0;
+        do { n = (Math.random() * pool) | 0; tries++; } while (used.has(n) && tries < 12);
+        used.add(n);
+        return n;
+      };
+      if (lv === 0 && Math.random() < 0.6) surprise(pick());
+      if (lv >= 1) surprise(pick());
+      if (lv >= 3 && Math.random() < 0.55) surprise(pick());
+      if (lv >= 8 && Math.random() < 0.45) surprise(pick());
+      if (lv >= 15 && Math.random() < 0.4) surprise(pick());
+      if (lv >= 30 && Math.random() < 0.4) surprise(pick());
+      if (lv >= 60 && Math.random() < 0.45) surprise(pick());
+      if (lv >= 160 && Math.random() < 0.5) surprise(pick());
+      if (lv >= 250 && Math.random() < 0.4) surprise(pick());
+      if (lv >= 400 && Math.random() < 0.35) surprise(pick());
+    }
+  }
+  sx = P.x;
+}
+
+function die(t) {
+  if (dead) return;
+  dead = .8;
+  deaths++;
+  levelDeaths++;
+  ld++;
+  streak = 0; // death breaks the win streak
+  shake = .35;
+  save();
+  updateMetaBar();
+  say(t);
+  beep(110, .4, 'sawtooth');
+  for (let i = 0; i < 24; i++) {
+    parts.push({ x: P.x, y: P.y, vx: Math.random() * 8 - 4, vy: Math.random() * 8 - 4, t: .7, c: '#ff7a1a' });
+  }
+}
+
+const inR = (x, y, [a, b, w, h], m = 0) => x > a - m && x < a + w + m && y > b - m && y < b + h + m;
+const solid = (x, y) => walls.some(w => inR(x, y, w));
+
+// Input handling (Keyboard + Touch/Mouse virtual joystick)
+const keys = {};
+let joy = null;
+addEventListener('keydown', e => {
+  keys[e.code] = 1;
+  if (e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => keys[e.code] = 0);
+
+cv.onpointerdown = e => {
+  if (done) {
+    done = false; lv = 0; deaths = 0; streak = 0; levelDeaths = 0; save(); load(); return;
+  }
+  joy = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+  cv.setPointerCapture(e.pointerId);
+};
+cv.onpointermove = e => {
+  if (joy) {
+    const x = (e.clientX - joy.x) / 40, y = (e.clientY - joy.y) / 40, l = Math.max(1, Math.hypot(x, y));
+    joy.dx = x / l; joy.dy = y / l;
+  }
+};
+cv.onpointerup = cv.onpointercancel = () => joy = null;
+
+function update(dt) {
+  if (slide > 0) { slide -= dt * 2; return; }
+  shake = Math.max(0, shake - dt);
+  parts = parts.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; return (p.t -= dt) > 0; });
+  // Freeze the entire simulation while paused; timers and hazards must not advance.
+  if (done || paused) return;
+  time += dt;
+  hint -= dt;
+
+  elapsed += dt;
+  if (earnT > 0) earnT -= dt;
+  if (winT > 0) {
+    if ((winT -= dt) <= 0) {
+      bestTimes[lv] = Math.min(bestTimes[lv] || Infinity, elapsed);
+      awardLevelWin();
+      lv++; ld = 0; levelDeaths = 0; save(); load(); slide = 1;
+    }
+    return;
+  }
+  if (dead) {
+    if ((dead -= dt) <= 0) load();
+    return;
+  }
+
+  let dx = (keys.ArrowRight | keys.KeyD) - (keys.ArrowLeft | keys.KeyA);
+  let dy = (keys.ArrowDown | keys.KeyS) - (keys.ArrowUp | keys.KeyW);
+  if (joy) { dx = joy.dx; dy = joy.dy; }
+  if (F.rev) { dx = -dx; dy = -dy; }
+  if (F.ice) {
+    P.vx += (dx - P.vx) * dt * 2.5;
+    P.vy += (dy - P.vy) * dt * 2.5;
+    dx = P.vx; dy = P.vy;
+  }
+
+  const l = Math.hypot(dx, dy);
+  P.moving = l > .15;
+  if (P.moving) {
+    const v = 4.2 * dt / Math.max(1, l);
+    // Slightly tighter collision radius reduces rare wall-sticking
+    const ok = (x, y) => x > .3 && x < 8.7 && y > .3 && y < 12.7 && [-.22, .22].every(a => [-.22, .22].every(b => !solid(x + a, y + b)));
+    P.a = Math.atan2(dy, dx);
+    if (ok(P.x + dx * v, P.y)) P.x += dx * v;
+    if (ok(P.x, P.y + dy * v)) P.y += dy * v;
+    // Cosmetic trails
+    if (equipped.trail === 'trail_dust' && Math.random() < .35)
+      parts.push({ x: P.x, y: P.y, vx: (Math.random()-.5)*.6, vy: (Math.random()-.5)*.6, t: .35, c: '#c8b59a88' });
+    if (equipped.trail === 'trail_stars' && Math.random() < .28)
+      parts.push({ x: P.x, y: P.y, vx: (Math.random()-.5)*.8, vy: (Math.random()-.5)*.8, t: .5, c: '#ffd95acc' });
+    if (equipped.trail === 'trail_fire' && Math.random() < .4)
+      parts.push({ x: P.x, y: P.y, vx: (Math.random()-.5)*.5, vy: -.4 - Math.random()*.4, t: .45, c: Math.random() < .5 ? '#ff6b2088' : '#ffd95a88' });
+    // Safety: if somehow stuck inside a wall, gently push toward free space
+    if (solid(P.x, P.y)) {
+      for (const [sx, sy] of [[.15,0],[-.15,0],[0,.15],[0,-.15],[.1,.1],[-.1,.1],[.1,-.1],[-.1,-.1]]) {
+        if (ok(P.x + sx, P.y + sy)) { P.x += sx; P.y += sy; break; }
+      }
+    }
+  }
+
+  E.x += (E.tx - E.x) * Math.min(1, dt * 7);
+
+  events = events.filter(ev => {
+    const hit = ev.key ? (key && key.got) : ev.near ? Math.hypot(P.x - ev.near[0], P.y - ev.near[1]) < (ev.r || 1.8) : P.y < ev.y;
+    if (hit) { ev.f(); beep(330, .2, 'triangle'); }
+    return !hit;
+  });
+
+  let lit = false;
+  const hid = boxes.some(b => near(b, .62));
+  P.hidden = hid;
+
+  for (const e of guards) {
+    e.moving = false;
+    if (e.cam) { e.a = e.base + Math.sin(time * e.sp) * 1.1; }
+    else if (e.s) { e.a += e.s * dt; }
+    else {
+      let t = e.p ? e.p[e.i] : e.chase ? [P.x, P.y] : null;
+      if (t) {
+        const x = t[0] - e.x, y = t[1] - e.y, d = Math.hypot(x, y), v = e.v * dt;
+        if (d <= v && e.p) e.i ^= 1;
+        else if (d > .01) {
+          e.x += x / d * v; e.y += y / d * v;
+          e.a = Math.atan2(y, x);
+          e.moving = true;
+        }
+      }
+    }
+    const asleep = !e.p && !e.s && !e.chase && !e.cam;
+    const d = Math.hypot(P.x - e.x, P.y - e.y);
+    if (asleep) continue;
+    if (d < .55 && !e.cam && !hid) return die(t('die_caught'));
+    if ((e.p || e.s || e.cam) && !e.dog && !hid && d < 2.5 && Math.cos(Math.atan2(P.y - e.y, P.x - e.x) - e.a) > .86) {
+      let free = true;
+      for (let i = .1; i < d; i += .1) {
+        if (solid(e.x + (P.x - e.x) * i / d, e.y + (P.y - e.y) * i / d)) free = false;
+      }
+      if (free) lit = true;
+    }
+  }
+  P.lit = lit ? P.lit + dt : 0;
+  if (P.lit > .45) return die(t('die_spotted'));
+
+  // Simple dropping floor tiles forming pits
+  for (const p of pits) {
+    if (p.d > 0) { p.d = Math.max(0, p.d - dt); continue; }
+    if (p.o > 0) { p.o = Math.min(1, p.o + dt * 3.2); }
+    if (p.o >= .75 && inR(P.x, P.y, [p.x, p.y, p.w, p.h], -.12)) {
+      return die(t('die_pit'));
+    }
+  }
+
+  for (const z of lasers) {
+    z.gx = 4.5 + Math.sin(time * z.v + z.ph) * 3.3;
+    if (Math.abs(P.y - z.y) < .28 && Math.abs(P.x - z.gx) > .85) return die(t('die_zap'));
+  }
+  for (const b of balls) {
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.x < .4 || b.x > 8.6) b.vx = (b.x < .4 ? 1 : -1) * Math.abs(b.vx);
+    if (b.y < .4 || b.y > 10.5) b.vy = (b.y < .4 ? 1 : -1) * Math.abs(b.vy);
+    if (Math.hypot(P.x - b.x, P.y - b.y) < .62) return die(t('die_boom'));
+  }
+  for (const z of gates) {
+    if (gateOn(z) && Math.abs(P.y - z.y) < .25 && P.x > z.x && P.x < z.x + z.w) return die(t('die_electro'));
+  }
+  for (const t of tunnels) {
+    if (near(t, .45) && !t.cool) { P.x = t.bx; P.y = t.by; t.cool = .65; beep(300, .3, 'sine'); }
+    if (t.cool) t.cool = Math.max(0, t.cool - dt);
+  }
+  for (const k of need) {
+    if (!k.got && near(k, .6)) { k.got = true; beep(880, .25, 'triangle'); }
+  }
+  if (key && !key.got && Math.hypot(P.x - key.x, P.y - key.y) < .6) {
+    key.got = true; beep(880, .3, 'triangle');
+  }
+  // Treasure pickup
+  if (treasure && !treasure.got && Math.hypot(P.x - treasure.x, P.y - treasure.y) < 0.7) {
+    treasure.got = true;
+    const gain = treasure.big ? (25 + (Math.random() * 15 | 0)) : (10 + (Math.random() * 8 | 0));
+    stars += gain;
+    earnMsg = (treasure.big ? '💎 JACKPOT +' : '💎 +') + gain + ' ⭐';
+    earnT = 2.2;
+    save(); updateMetaBar();
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, .15, 'triangle'), i * 70));
+    for (let i = 0; i < 30; i++) parts.push({ x: treasure.x, y: treasure.y, vx: Math.random()*8-4, vy: Math.random()*8-4, t: .8, c: '#ffd95a' });
+  }
+
+  // Boss AI — warden slowly chases and sweeps a wide cone
+  if (boss) {
+    const ang = Math.atan2(P.y - boss.y, P.x - boss.x);
+    boss.a = boss.a + (ang - boss.a) * Math.min(1, dt * 2.2);
+    const spd = boss.v * dt;
+    boss.x += Math.cos(boss.a) * spd;
+    boss.y += Math.sin(boss.a) * spd;
+    boss.x = Math.max(0.8, Math.min(8.2, boss.x));
+    boss.y = Math.max(1.2, Math.min(11.5, boss.y));
+    boss.hpPulse = (boss.hpPulse || 0) + dt;
+    // Wide detection cone
+    const d = Math.hypot(P.x - boss.x, P.y - boss.y);
+    const toP = Math.atan2(P.y - boss.y, P.x - boss.x);
+    let da = Math.abs(toP - boss.a); while (da > Math.PI) da = Math.abs(da - Math.PI * 2);
+    if (!P.hidden && d < 3.2 && da < 0.7) {
+      P.lit = Math.min(0.45, (P.lit || 0) + dt);
+      if ((P.lit || 0) >= 0.45) return die(t('die_spotted'));
+    } else {
+      P.lit = Math.max(0, (P.lit || 0) - dt * 0.7);
+    }
+    // Contact
+    if (!P.hidden && d < 0.7) return die(t('die_caught'));
+  }
+
+  // Mission live check near end of frame
+  if (mission && !missionDone && mission.check()) {
+    // mark only when exiting; check used at award time — keep evaluating
+  }
+
+  if (isOpen() && Math.hypot(P.x - E.x, P.y - E.y) < .65) {
+    if (mission) missionDone = mission.check();
+    [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, .2, 'triangle'), i * 90));
+    {
+      winT = specialMode === 'boss' ? 1.2 : 0.9;
+      say(specialMode === 'boss' ? (t('bossClear') || 'Warden down! Escaped! 🎉') : t('escaped'));
+      for (let i = 0; i < 50; i++) {
+        parts.push({ x: P.x, y: P.y, vx: Math.random() * 10 - 5, vy: Math.random() * 10 - 5, t: .9, c: ['#ffd95a', '#3ee58a', '#ff5b8a', '#6fe3ff'][i % 4] });
+      }
+    }
+  }
+}
+
+// Drawing helpers
+const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+const disc = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+const text = (t, x, y, s, c = '#fff') => { g.font = `800 ${s}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText(t, x, y); };
+
+function man(o, cop) {
+  g.save();
+  g.translate(o.x, o.y);
+  disc(.08, .12, .4, '#0005');
+  g.rotate(o.a);
+  const s = o.moving ? Math.sin(time * 16) * .17 : 0;
+  disc(s, -.18, .12, '#111');
+  disc(-s, .18, .12, '#111');
+  g.beginPath();
+  g.ellipse(0, 0, .26, .42, 0, 0, 7);
+  g.fillStyle = cop ? '#2f56b0' : (COLOR_MAP[equipped.color] || '#ff7a1a');
+  g.fill();
+  if (!cop) {
+    g.save();
+    g.clip();
+    const stripe = equipped.color === 'color_gold' ? '#fff3a0' : '#1b1b24';
+    for (let y = -.4; y < .4; y += .2) rect(-.3, y, .6, .08, stripe);
+    g.restore();
+  } else {
+    rect(-.11, -.4, .22, .1, '#ffd95a');
+    rect(-.11, .3, .22, .1, '#ffd95a');
+  }
+  disc(.03, 0, .25, '#f3bd92');
+  if (cop) {
+    disc(.16, 0, .17, '#05070f');
+    disc(-.01, 0, .23, '#14275c');
+    disc(.11, 0, .07, '#ffd95a');
+  } else {
+    disc(-.04, 0, .21, '#eee');
+    rect(-.12, -.2, .08, .4, '#1b1b24');
+  }
+  g.restore();
+}
+
+function drawDoor(x, y) {
+  disc(x, y, .9, isOpen() ? '#3ee58a22' : '#e0465a22');
+  rect(x - .6, y - .6, 1.2, 1.2, isOpen() ? '#28b978' : '#b93650');
+  rect(x - .52, y - .52, 1.04, 1.04, isOpen() ? '#50f0a0' : '#ed5870');
+  for (let i = -.35; i <= .35; i += .23) rect(x + i - .03, y - .5, .06, 1, '#10162a');
+  text(isOpen() ? 'EXIT' : '🔒', x, y - .88, .34, isOpen() ? '#8dffc0' : '#ffd0d8');
+}
+
+function draw() {
+  const w = innerWidth, h = innerHeight;
+  rect(0, 0, w, h, '#1d2440');
+  T = Math.min((w - 16) / 9, (h - 90) / 13);
+  OX = (w - 9 * T) / 2;
+  OY = 64 + (h - 90 - 13 * T) / 2;
+
+  g.save();
+  g.translate(OX + (Math.random() - .5) * shake * 40, OY - Math.max(0, slide) * 13 * T + (Math.random() - .5) * shake * 40);
+  g.scale(T, T);
+
+  // Floor tiles
+  for (let y = 0; y < 13; y++) {
+    for (let x = 0; x < 9; x++) {
+      rect(x, y, 1.02, 1.02, `hsl(${226 + (lv / 10 | 0) * 47},26%,${(x + y) % 2 ? 39 : 43}%)`);
+    }
+  }
+  rect(sx - .6, 12.45, 1.2, .55, '#10162a');
+
+  // Pits with falling tile animation
+  pits.forEach(p => {
+    if (p.d > 0 || p.o <= 0) return;
+    const k = Math.min(1, p.o);
+    rect(p.x + .03, p.y + .03, p.w - .06, p.h - .06, '#070b14');
+    rect(p.x + .03, p.y + .03, p.w - .06, .1, '#020408');
+    if (k < 1) {
+      const s = 1 - k * .85, ox = (p.w * (1 - s)) / 2, oy = (p.h * (1 - s)) / 2;
+      g.globalAlpha = 1 - k * .7;
+      rect(p.x + ox, p.y + oy, p.w * s, p.h * s, `hsl(${226 + (lv / 10 | 0) * 47},24%,34%)`);
+      rect(p.x + ox, p.y + oy, p.w * s, .06 * s, '#ffffff22');
+      g.globalAlpha = 1;
+    }
+  });
+
+  drawDoor(E.x, E.y);
+  if (fake) drawDoor(fake.x, fake.y);
+
+  if (key && !key.got) {
+    disc(key.x, key.y, .45 + Math.sin(time * 5) * .07, '#ffd95a55');
+    text('🔑', key.x, key.y, .7);
+  }
+
+  for (const e of guards) {
+    if (e.dog || (!e.p && !e.s && !e.cam)) continue;
+    g.beginPath();
+    g.moveTo(e.x, e.y);
+    g.arc(e.x, e.y, 2.5, e.a - .53, e.a + .53);
+    g.fillStyle = '#ffe57a55';
+    g.fill();
+  }
+
+  walls.forEach(([x, y, a, b]) => {
+    g.globalAlpha = F.ghost ? Math.max(.04, Math.min(1, 2 - Math.hypot(Math.max(x - P.x, 0, P.x - x - a), Math.max(y - P.y, 0, P.y - y - b)))) : 1;
+    rect(x, y + .18, a, b, '#0005');
+    rect(x, y, a, b, '#c3cbe6');
+    rect(x, y + b - .14, a, .14, '#8790b5');
+  });
+  g.globalAlpha = 1;
+
+  lasers.forEach(z => {
+    for (const [a, b] of [[0, z.gx - 1.05], [z.gx + 1.05, 9]]) {
+      if (b > a) {
+        rect(a, z.y - .14, b - a, .28, '#ff2d5555');
+        rect(a, z.y - .05, b - a, .1, '#ff5d7a');
+      }
+    }
+  });
+
+  gates.forEach(z => {
+    rect(z.x, z.y - .06, z.w, .12, gateOn(z) ? '#7ff3ff' : '#7ff3ff33');
+    if (gateOn(z)) for (let x = z.x + .3; x < z.x + z.w; x += .7) text('⚡', x, z.y, .4);
+  });
+
+  tunnels.forEach((t, i) => {
+    disc(t.x, t.y, .45, '#10101a');
+    disc(t.bx, t.by, .3, '#10101a88');
+    text(i + 1, t.x, t.y, .4);
+  });
+
+  boxes.forEach(b => text('🛢️', b.x, b.y, .95));
+  need.forEach(k => { if (!k.got) text(k.i, k.x, k.y, .7); });
+
+  guards.forEach(e => {
+    if (e.cam) { disc(e.x, e.y, .3, '#cfd6e4'); text('📹', e.x, e.y, .5); }
+    else if (e.dog) { disc(e.x, e.y, .42, '#8a5a2b'); text('🐕', e.x, e.y, .65); }
+    else man(e, true);
+    if (!e.p && !e.s && !e.chase && !e.cam) text('💤', e.x + .4, e.y - .5, .6);
+  });
+
+  buttons.forEach(b => {
+    disc(b.x, b.y, .45, '#1d2440');
+    disc(b.x, b.y, .3, '#ff3b4f');
+  });
+
+  balls.forEach(b => {
+    disc(b.x + .08, b.y + .12, .36, '#0005');
+    disc(b.x, b.y, .36, '#151822');
+    disc(b.x - .1, b.y - .1, .11, '#8a93b0');
+  });
+
+  // Treasure chest
+  if (treasure && !treasure.got) {
+    disc(treasure.x, treasure.y, 0.55 + Math.sin(time * 4) * 0.06, treasure.big ? '#ffd95a55' : '#6fe3ff44');
+    text(treasure.big ? '💎' : '📦', treasure.x, treasure.y, 0.85);
+  } else if (treasure && treasure.got) {
+    text('✨', treasure.x, treasure.y, 0.5);
+  }
+
+  // Boss warden
+  if (boss) {
+    // flashlight cone
+    g.save();
+    g.translate(boss.x, boss.y);
+    g.rotate(boss.a);
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.arc(0, 0, 3.1, -0.7, 0.7);
+    g.closePath();
+    g.fillStyle = '#ffd95a22';
+    g.fill();
+    g.restore();
+    // body
+    disc(boss.x, boss.y, 0.62 + Math.sin((boss.hpPulse || 0) * 6) * 0.04, '#4a1a6a');
+    disc(boss.x, boss.y, 0.48, '#2f56b0');
+    text('👹', boss.x, boss.y, 0.7);
+  }
+
+  if (!dead) {
+    if (P.hidden) { disc(P.x, P.y, .52, '#70d6a855'); text('🛢️', P.x, P.y, .75); }
+    else man(P, false);
+  }
+
+  if (F.dark) {
+    const d = g.createRadialGradient(P.x, P.y, 1.6, P.x, P.y, 3.2);
+    d.addColorStop(0, '#05060c00');
+    d.addColorStop(1, '#05060cfa');
+    rect(0, 0, 9, 13, d);
+    text('🚪', E.x, E.y, .8);
+    if (fake) text('🚪', fake.x, fake.y, .8);
+    need.forEach(k => { if (!k.got) text(k.i, k.x, k.y, .7); });
+    if (key && !key.got) text(key.i || '🔑', key.x, key.y, .7);
+    if (treasure && !treasure.got) text(treasure.big ? '💎' : '📦', treasure.x, treasure.y, .8);
+    if (boss) text('👹', boss.x, boss.y, .7);
+  }
+
+  if (P.lit > 0) rect(P.x - .5, P.y - .75, P.lit / .45, .16, '#ff2d44');
+  parts.forEach(p => disc(p.x, p.y, p.t * .16, p.c));
+  g.restore();
+
+  // HUD
+  const wings = getWings();
+  const best = bestTimes[lv];
+  const bestStr = best ? `  ·  ${t('best')} ${best.toFixed(1)}s` : '';
+  let modeTag = '';
+  if (specialMode === 'boss') modeTag = '  ·  👹 BOSS';
+  else if (specialMode === 'treasure') modeTag = '  ·  💎 VAULT';
+  text(`${wings[(lv / 10 | 0) % wings.length]}  ·  ${t('level')} ${lv + 1}/∞  ·  ${t('caught')} ${deaths}${bestStr}${modeTag}`, w / 2, 22, 14, specialMode === 'boss' ? '#ff8ad1' : '#aeb8de');
+  text(`⭐ ${stars}   🔥 ${streak}` + (bestStreak ? `/${bestStreak}` : ''), w / 2, 42, 13, '#ffd95a');
+  if (mission && !specialMode) {
+    text(`🎯 ${mission.label}  (+${mission.reward}⭐)`, w / 2, 58, 12, '#9ad0ff');
+  }
+  if (earnT > 0) {
+    text(earnMsg, w / 2, mission && !specialMode ? 76 : 62, 18, '#7CFFB2');
+  }
+  if (hint > 0 || dead) {
+    const hy = mission && !specialMode ? 92 : 74;
+    rect(w / 2 - Math.min(230, w * .42), hy, Math.min(460, w * .84), 34, '#10182acc');
+    text(msg, w / 2, hy + 17, Math.min(19, w / 27), '#ffd95a');
+  }
+  if (joy) {
+    disc(joy.x, joy.y, 40, '#ffffff1a');
+    disc(joy.x + joy.dx * 30, joy.y + joy.dy * 30, 18, '#ffffff66');
+  }
+  if (done) {
+    rect(0, 0, w, h, '#0b1024ee');
+    text(t('winTitle'), w / 2, h / 2 - 58, 28, '#ffd95a');
+    text(t('winCaught', {n: deaths}), w / 2, h / 2 - 12, 20);
+    text(t('winTime', {t: elapsed.toFixed(1)}), w / 2, h / 2 + 25, 16, '#d8e2ff');
+    text(t('tapAgain'), w / 2, h / 2 + 68, 16, '#aeb8de');
+  }
+}
+
+function size() {
+  const d = devicePixelRatio || 1;
+  cv.width = innerWidth * d;
+  cv.height = innerHeight * d;
+  cv.style.width = innerWidth + 'px';
+  cv.style.height = innerHeight + 'px';
+  g.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', size);
+size();
+
+let last = 0;
+function frame(t) {
+  requestAnimationFrame(frame);
+  const dt = Math.max(0, Math.min(.05, (t - last) / 1000));
+  last = t;
+  try {
+    update(dt);
+    draw();
+    $('skip').hidden = !(ld >= 8 && !done && !paused);
+  } catch (e) {
+    $('skip').hidden = true;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = '#fff';
+    g.font = '16px sans-serif';
+    g.fillText('Error: ' + e.message, 20, 40);
+  }
+}
+
+const start = () => {
+  $('s').hidden = true;
+  done = false;
+  clearInput();
+  paused = false;
+  ld = 0;
+  $('pause').hidden = false;
+  $('help').hidden = false;
+  if ($('shopBtn')) $('shopBtn').hidden = false;
+  $('pause').textContent = t('pause');
+  updateMetaBar();
+  load();
+};
+
+$('go').onclick = start;
+$('again').onclick = () => { lv = 0; deaths = 0; streak = 0; levelDeaths = 0; save(); start(); };
+$('skip').onclick = () => { lv = Math.max(0, lv) + 1; ensureLevel(lv); ld = 0; levelDeaths = 0; save(); load(); };
+$('pause').onclick = () => {
+  if (!$('shopPanel').hidden) return;
+  paused = !paused;
+  $('pause').textContent = paused ? t('resume') : t('pause');
+  say(paused ? t('pausedMsg') : t('goodLuck'));
+};
+$('help').onclick = () => {
+  paused = true;
+  $('pause').textContent = t('resume');
+  say(t('helpText'));
+};
+if ($('shopBtn')) $('shopBtn').onclick = () => { if (!$('s').hidden) return; openShop(); };
+if ($('shopClose')) $('shopClose').onclick = () => closeShop();
+addEventListener('keydown', e => {
+  if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) {
+    if (!$('s').hidden) return;
+    paused = !paused;
+    $('pause').textContent = paused ? t('resume') : t('pause');
+    if (paused) { joy = null; for (const code of Object.keys(keys)) keys[code] = 0; }
+  }
+});
+
+// Prevent stuck movement when the player switches tabs or the browser loses focus.
+function clearInput() {
+  joy = null;
+  for (const code of Object.keys(keys)) keys[code] = 0;
+}
+addEventListener('blur', clearInput);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    clearInput();
+    if (!$('s').hidden && !done) {
+      paused = true;
+      $('pause').textContent = t('resume');
+    }
+  }
+});
+
+// Restore saved infinite progress before validating the level index.
+// Keep corrupted or unreasonable local saves from allocating huge arrays.
+lv = Number.isSafeInteger(lv) && lv >= 0 && lv <= 100000 ? lv : 0;
+deaths = Number.isSafeInteger(deaths) && deaths >= 0 ? deaths : 0;
+ensureLevel(lv);
+if (!LV[lv]) lv = 0;
+applyLang();
+if (lv) $('again').hidden = false;
+if ($('shopBtn')) $('shopBtn').hidden = true; // show after play
+updateMetaBar();
+if ($('metaBar')) $('metaBar').hidden = true;
+load();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
