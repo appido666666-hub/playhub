@@ -148,8 +148,6 @@ $("#connectBtn").addEventListener("click", async () => {
     globalStatus(e.message, true);
   }
 });
-
-// ---- העלאת משחק חדש ----
 $("#uploadForm").addEventListener("submit", async e => {
   e.preventDefault();
   const btn = $("#uploadBtn");
@@ -224,7 +222,6 @@ $("#uploadForm").addEventListener("submit", async e => {
   }
 });
 
-// ---- מחיקה ----
 async function deleteGameFiles(id) {
   const ref = await gh(repoPath(`git/ref/heads/${encodeURIComponent(auth.branch)}`));
   const commit = await gh(repoPath(`git/commits/${ref.object.sha}`));
@@ -257,7 +254,6 @@ async function deleteGameFiles(id) {
   });
 }
 
-// ---- עריכה + מחיקה (אירועים) ----
 $("#gameList").addEventListener("click", async e => {
   const editId = e.target?.dataset?.edit;
   const deleteId = e.target?.dataset?.delete;
@@ -279,3 +275,55 @@ $("#gameList").addEventListener("click", async e => {
       button.disabled = false;
     }
     return;
+  }
+
+  if (editId) {
+    try {
+      const { games } = await readCatalog();
+      const game = games.find(g => g.id === editId);
+      if (!game) throw new Error("המשחק לא נמצא.");
+      $("#editId").value = game.id;
+      $("#editTitle").value = game.title || "";
+      $("#editDescription").value = game.description || "";
+      $("#editCategory").value = game.category || "אחר";
+      $("#editFeatured").checked = !!game.featured;
+      $("#editSection").classList.remove("hidden");
+      $("#editSection").scrollIntoView({ behavior: "smooth" });
+    } catch (err) {
+      status(err.message, true);
+    }
+  }
+});
+
+$("#editForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const id = $("#editId").value;
+  try {
+    const { games } = await readCatalog();
+    const idx = games.findIndex(g => g.id === id);
+    if (idx === -1) throw new Error("המשחק לא נמצא.");
+    games[idx].title = $("#editTitle").value.trim();
+    games[idx].description = $("#editDescription").value.trim().slice(0, 180);
+    games[idx].category = $("#editCategory").value;
+    games[idx].featured = $("#editFeatured").checked;
+    status("שומר שינויים…");
+    await writeCatalog(games);
+    status("השינויים נשמרו בהצלחה!");
+    $("#editSection").classList.add("hidden");
+    await loadGames();
+  } catch (err) {
+    status(err.message, true);
+  }
+});
+
+$("#cancelEditBtn").addEventListener("click", () => {
+  $("#editSection").classList.add("hidden");
+});
+
+$("#logoutBtn").addEventListener("click", () => {
+  auth = null;
+  $("#token").value = "";
+  $("#managerSection").classList.add("hidden");
+  $("#connectSection").classList.remove("hidden");
+  globalStatus("התנתקת. מומלץ גם לבטל את המפתח ב-GitHub אם השתמשת במחשב ציבורי.");
+});
