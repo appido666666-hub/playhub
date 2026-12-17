@@ -1,121 +1,222 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101321"><title>PLAYHUB — מנהל</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PLAYHUB – ניהול משחקים</title>
+
   <style>
-    body{min-height:100vh}
-    .admin-wrap{width:min(900px,calc(100% - 28px));margin:54px auto;position:relative;z-index:1}
-    .admin-card{background:#171b2e;border:1px solid #343954;border-radius:22px;padding:clamp(20px,4vw,34px);box-shadow:0 24px 80px #0005}
-    .admin-card h1{margin:0 0 8px;font-size:clamp(27px,5vw,38px)}
-    .admin-card p{color:#b9bfd5;line-height:1.7}
-    .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-    .admin-field{display:grid;gap:7px;margin:12px 0}
-    .admin-field.full{grid-column:1/-1}
-    .admin-field label{font-weight:700}
-    .admin-field input,.admin-field textarea,.admin-field select{width:100%;padding:13px 14px;border:1px solid #424966;border-radius:12px;background:#101426;color:#fff;font:inherit;min-width:0}
-    .admin-field textarea{min-height:84px;resize:vertical}
-    .admin-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-    .admin-btn{border:0;border-radius:12px;padding:13px 18px;background:#8064ff;color:white;font:inherit;font-weight:800;cursor:pointer}
-    .admin-btn.secondary{background:#292f49;border:1px solid #444b68}
-    .admin-btn:disabled{opacity:.55;cursor:wait}
-    .admin-note{background:#101426;border:1px solid #343954;border-radius:12px;padding:13px 15px;font-size:14px}
-    .admin-status{margin-top:14px;white-space:pre-wrap;line-height:1.6}
-    .admin-status.error{color:#ff9b9b}
-    .admin-status.ok{color:#9ce8ba}
-    .game-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #343954}
-    .game-row .actions{display:flex;gap:8px}
-    .game-row button{border-radius:9px;padding:8px 12px;cursor:pointer;font:inherit;border:1px solid}
-    .btn-edit{background:#2a3350;color:#c5d0ff;border-color:#4a5578}
-    .btn-delete{background:#4b2636;color:#ffd7df;border-color:#754054}
-    .small{font-size:13px;color:#aeb5cd}
-    .hidden{display:none!important}
-    #editSection{margin-top:28px;padding-top:20px;border-top:1px solid #343954}
-    @media(max-width:650px){.admin-grid{grid-template-columns:1fr}.admin-field.full{grid-column:auto}}
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 25px;
+      font-family: Arial, sans-serif;
+      background: #101522;
+      color: white;
+    }
+
+    .container {
+      max-width: 850px;
+      margin: auto;
+    }
+
+    h1 { color: #70a5ff; }
+
+    .panel {
+      background: #1b2435;
+      border: 1px solid #34435c;
+      border-radius: 14px;
+      padding: 22px;
+      margin: 20px 0;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 12px;
+      margin: 7px 0 15px;
+      border-radius: 8px;
+      border: 1px solid #465672;
+      background: #101522;
+      color: white;
+      font-size: 15px;
+    }
+
+    input[type="checkbox"] {
+      width: auto;
+      margin: 0 8px;
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+    }
+
+    button {
+      padding: 11px 18px;
+      border: 0;
+      border-radius: 8px;
+      background: #3978e8;
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+      margin: 4px;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .btn-delete { background: #d74747; }
+    .btn-edit { background: #65758e; }
+
+    .game-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid #34435c;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .small {
+      color: #aebbd0;
+      font-size: 13px;
+    }
+
+    .admin-status {
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 12px;
+      background: #26334a;
+    }
+
+    .admin-status.error { color: #ff8585; }
+    .admin-status.ok { color: #83e5a3; }
+
+    .hidden { display: none; }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      .game-row { align-items: flex-start; flex-direction: column; }
+    }
   </style>
 </head>
+
 <body>
-  <div class="ambient-wrap"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div></div>
-  <main class="admin-wrap">
-    <div class="admin-card">
-      <a class="brand" href="./"><span class="brand-mark">▶</span><span>PLAY<span class="brand-accent">HUB</span></span></a>
-      <h1 style="margin-top:24px">ממשק מנהל</h1>
-      <p>העלאה, עריכה ומחיקת משחקים. הממשק אינו מוצג באתר הראשי.</p>
+  <main class="container">
+    <h1>PLAYHUB</h1>
+    <p>לוח ניהול המשחקים באתר</p>
 
-      <section id="connectSection">
-        <div class="admin-grid">
-          <div class="admin-field"><label for="owner">שם המשתמש (Owner)</label><input id="owner" placeholder="appido666666-hub"></div>
-          <div class="admin-field"><label for="repo">שם המאגר (Repository)</label><input id="repo" placeholder="playhub"></div>
-          <div class="admin-field full"><label for="token">GitHub Fine-grained token</label><input id="token" type="password" autocomplete="off" placeholder="github_pat_…"></div>
-        </div>
-        <div class="admin-actions">
-          <button class="admin-btn" id="connectBtn">התחבר למאגר שלי</button>
-          <a class="admin-btn secondary" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">יצירת מפתח GitHub</a>
-        </div>
-      </section>
-
-      <section id="managerSection" class="hidden">
-        <div class="admin-note" id="repoInfo"></div>
-
-        <h2 style="margin-top:28px">העלאת משחק חדש</h2>
-        <form id="uploadForm">
-          <div class="admin-grid">
-            <div class="admin-field"><label for="title">שם המשחק *</label><input id="title" required maxlength="60"></div>
-            <div class="admin-field"><label for="category">קטגוריה</label>
-              <select id="category">
-                <option>אחר</option><option>אקשן</option><option>מרוצים</option><option>ספורט</option>
-                <option>חשיבה</option><option>הרפתקאות</option><option>ארקייד</option>
-              </select>
-            </div>
-            <div class="admin-field full"><label for="description">תיאור קצר</label><textarea id="description" maxlength="180"></textarea></div>
-            <div class="admin-field"><label for="gameZip">קובץ ZIP של המשחק *</label>
-              <input id="gameZip" type="file" accept=".zip,application/zip" required>
-              <span class="small">חייב לכלול index.html. עד 50MB לקובץ ZIP (מתאים גם ל-Unity).</span>
-            </div>
-            <div class="admin-field"><label for="banner">תמונת באנר *</label>
-              <input id="banner" type="file" accept="image/png,image/jpeg,image/webp" required>
-              <span class="small">PNG / JPG / WEBP, עד 5MB.</span>
-            </div>
-            <div class="admin-field full"><label><input id="featured" type="checkbox" style="width:auto"> הצג כמומלץ ⭐</label></div>
-          </div>
-          <div class="admin-actions">
-            <button class="admin-btn" id="uploadBtn" type="submit">העלה משחק לאתר</button>
-            <button class="admin-btn secondary" type="button" id="logoutBtn">התנתק</button>
-          </div>
-        </form>
-        <div id="status" class="admin-status" role="status"></div>
-
-        <!-- טופס עריכה -->
-        <section id="editSection" class="hidden">
-          <h2>עריכת משחק</h2>
-          <form id="editForm">
-            <input type="hidden" id="editId">
-            <div class="admin-grid">
-              <div class="admin-field"><label for="editTitle">שם המשחק *</label><input id="editTitle" required maxlength="60"></div>
-              <div class="admin-field"><label for="editCategory">קטגוריה</label>
-                <select id="editCategory">
-                  <option>אחר</option><option>אקשן</option><option>מרוצים</option><option>ספורט</option>
-                  <option>חשיבה</option><option>הרפתקאות</option><option>ארקייד</option>
-                </select>
-              </div>
-              <div class="admin-field full"><label for="editDescription">תיאור קצר</label><textarea id="editDescription" maxlength="180"></textarea></div>
-              <div class="admin-field full"><label><input id="editFeatured" type="checkbox" style="width:auto"> הצג כמומלץ ⭐</label></div>
-            </div>
-            <div class="admin-actions">
-              <button class="admin-btn" type="submit">שמור שינויים</button>
-              <button class="admin-btn secondary" type="button" id="cancelEditBtn">ביטול</button>
-            </div>
-          </form>
-        </section>
-
-        <h2 style="margin-top:30px">משחקים באתר</h2>
-        <div id="gameList" class="admin-note">טוען…</div>
-      </section>
-
-      <div id="globalStatus" class="admin-status" role="status"></div>
+    <div id="globalStatus" class="admin-status">
+      יש להתחבר לחשבון GitHub.
     </div>
+
+    <section id="connectSection" class="panel">
+      <h2>התחברות ל-GitHub</h2>
+
+      <label for="owner">שם משתמש GitHub</label>
+      <input id="owner" placeholder="GitHub username">
+
+      <label for="repo">שם המאגר</label>
+      <input id="repo" value="playhub">
+
+      <label for="token">GitHub Token</label>
+      <input id="token" type="password" placeholder="הדבק את הטוקן שלך">
+
+      <button id="connectBtn" type="button">התחבר</button>
+    </section>
+
+    <section id="managerSection" class="hidden">
+      <div class="panel">
+        <h2>ניהול משחקים</h2>
+        <p id="repoInfo" class="small"></p>
+        <button id="logoutBtn" type="button">התנתק</button>
+      </div>
+
+      <div class="panel">
+        <h2>העלאת משחק חדש</h2>
+
+        <form id="uploadForm">
+          <label for="title">שם המשחק</label>
+          <input id="title" required placeholder="שם המשחק">
+
+          <label for="description">תיאור המשחק</label>
+          <textarea id="description" rows="3" placeholder="תיאור קצר"></textarea>
+
+          <label for="category">קטגוריה</label>
+          <select id="category">
+            <option value="אקשן">אקשן</option>
+            <option value="ספורט">ספורט</option>
+            <option value="מירוצים">מירוצים</option>
+            <option value="חשיבה">חשיבה</option>
+            <option value="הרפתקאות">הרפתקאות</option>
+            <option value="אחר">אחר</option>
+          </select>
+
+          <label for="gameZip">קובץ המשחק (ZIP)</label>
+          <input id="gameZip" type="file" accept=".zip" required>
+
+          <label for="banner">תמונת באנר</label>
+          <input id="banner" type="file" accept="image/png,image/jpeg,image/webp" required>
+
+          <label>
+            <input id="featured" type="checkbox">
+            הצג כמשחק מומלץ
+          </label>
+
+          <button id="uploadBtn" type="submit">העלה משחק</button>
+        </form>
+
+        <div id="status" class="admin-status"></div>
+      </div>
+
+      <div class="panel">
+        <h2>המשחקים באתר</h2>
+        <div id="gameList">טוען משחקים…</div>
+      </div>
+
+      <div id="editSection" class="panel hidden">
+        <h2>עריכת משחק</h2>
+
+        <form id="editForm">
+          <input id="editId" type="hidden">
+
+          <label for="editTitle">שם המשחק</label>
+          <input id="editTitle" required>
+
+          <label for="editDescription">תיאור</label>
+          <textarea id="editDescription" rows="3"></textarea>
+
+          <label for="editCategory">קטגוריה</label>
+          <select id="editCategory">
+            <option value="אקשן">אקשן</option>
+            <option value="ספורט">ספורט</option>
+            <option value="מירוצים">מירוצים</option>
+            <option value="חשיבה">חשיבה</option>
+            <option value="הרפתקאות">הרפתקאות</option>
+            <option value="אחר">אחר</option>
+          </select>
+
+          <label>
+            <input id="editFeatured" type="checkbox">
+            משחק מומלץ
+          </label>
+
+          <button type="submit">שמור שינויים</button>
+          <button id="cancelEditBtn" type="button">ביטול</button>
+        </form>
+      </div>
+    </section>
   </main>
+
   <script type="module" src="admin.js"></script>
 </body>
 </html>
