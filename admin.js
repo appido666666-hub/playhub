@@ -1,91 +1,145 @@
-import { unzipSync } from "https://jsdelivr.net";
 
-const $ = (s) => document.querySelector(s);
+import { unzipSync } from "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js";
+
+// PLAYHUB admin panel
+// The GitHub token is kept only in memory and is never saved to localStorage.
+
+const $ = (selector) => document.querySelector(selector);
+const API = "https://api.github.com";
 let auth = null;
-const API = "https://github.com";
 
-const headers = () => ({
-  Authorization: `Bearer ${auth.token}`,
-  Accept: "application/vnd.github+json"
-});
-
-const status = (msg, error = false) => {
-  const el = $("#status");
-  el.textContent = msg;
-  el.className = "admin-status " + (error ? "error" : "ok");
+const headers = () => {
+  if (!auth?.token) throw new Error("צריך להתחבר ל-GitHub לפני ביצוע הפעולה.");
+  return {
+    Authorization: `Bearer ${auth.token}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28"
+  };
 };
 
-const globalStatus = (msg, error = false) => {
-  const el = $("#globalStatus");
-  el.textContent = msg;
-  el.className = "admin-status " + (error ? "error" : "ok");
-};
-
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-}[c]));
-
-const safeId = s => String(s || "game").normalize("NFKD").toLowerCase()
-  .replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "game";
-
-function b64(bytes) {
-  let out = "";
-  const step = 0x8000;
-  for (let i = 0; i < bytes.length; i += step)
-    out += String.fromCharCode(...bytes.subarray(i, i + step));
-  return btoa(out);
+function setStatus(elementSelector, message, isError = false) {
+  const element = $(elementSelector);
+  if (!element) return;
+  element.textContent = message;
+  element.className = "admin-status " + (isError ? "error" : "ok");
 }
 
-function utf8b64(text) {
-  return b64(new TextEncoder().encode(text));
+const status = (message, isError = false) => setStatus("#status", message, isError);
+const globalStatus = (message, isError = false) => setStatus("#globalStatus", message, isError);
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
 }
 
-async function gh(path, options = {}) {
-  const r = await fetch(API + path, {
-    ...options,
-    headers: { ...headers(), ...(options.headers || {}) }
-  });
-  const data = await r.json().catch(() => ({ message: "GitHub returned an invalid response" }));
-  if (!r.ok) {
-    const err = new Error(data.message || `GitHub API error ${r.status}`);
-    err.status = r.status;
-    throw err;
+function safeId(value) {
+  return String(value || "game").normalize("NFKD").toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40) || "game";
+}
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function repositoryPath(path) {
+  if (!auth) throw new Error("אין חיבור פעיל ל-GitHub.");
+  return `/repos/${encodeURIComponent(auth.owner)}/${encodeURIComponent(auth.repo)}/${path}`;
+}
+
+async function githubRequest(path, options = {}) {
+  let response;
+  try {
+    response = await fetch(API + path, {
+      ...options,
+      headers: { ...headers(), ...(options.headers || {}) }
+    });
+  } catch (error) {
+    const detail = error?.message ? ` (${error.message})` : "";
+    throw new Error(
+      "לא ניתן ליצור קשר עם GitHub API. בדוק את חיבור האינטרנט, תוספי הדפדפן ונסה לרענן את העמוד." + detail
+    );
+  }
+
+  const responseText = await response.text();
+  let data = {};
+  if (responseText) {
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      data = { message: responseText.slice(0, 300) };
+    }
+  }
+
+  if (!response.ok) {
+    const error = new Error(data.message || `GitHub API error ${response.status}`);
+    error.status = response.status;
+    if (response.status === 401) error.message = "הטוקן לא תקין או שפג תוקפו. צור טוקן חדש.";
+    if (response.status === 403) error.message = "ל-GitHub אין הרשאה לבצע את הפעולה. בדוק שלטוקן יש Contents: Read and write.";
+    if (response.status === 404) error.message = "המאגר או הקובץ לא נמצאו. בדוק את שם המשתמש, שם המאגר והענף.";
+    if (response.status === 409) error.message = "המאגר השתנה במקביל. רענן את העמוד ונסה שוב.";
+    throw error;
   }
   return data;
 }
 
-function repoPath(path) {
-  return `/repos/${encodeURIComponent(auth.owner)}/${encodeURIComponent(auth.repo)}/${path}`;
-}
-
 async function getFile(path) {
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
   try {
-    return await gh(repoPath(`contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(auth.branch)}`));
-  } catch (e) {
-    if (e.status === 404) return null;
-    throw e;
+    return await githubRequest(
+      repositoryPath(`contents/${encodedPath}?ref=${encodeURIComponent(auth.branch)}`)
+    );
+  } catch (error) {
+    if (error.status === 404) return null;
+    throw error;
   }
 }
 
 async function putFile(path, bytes, message) {
-  const old = await getFile(path);
-  const body = { message, content: b64(bytes), branch: auth.branch };
-  if (old?.sha) body.sha = old.sha;
-  return gh(repoPath(`contents/${path.split("/").map(encodeURIComponent).join("/")}`), {
+  const existing = await getFile(path);
+  const body = {
+    message,
+    content: bytesToBase64(bytes),
+    branch: auth.branch
+  };
+  if (existing?.sha) body.sha = existing.sha;
+
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  return githubRequest(repositoryPath(`contents/${encodedPath}`), {
     method: "PUT",
-    headers: { "content-type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body)
   });
 }
 
 async function readCatalog() {
   const file = await getFile("games.js");
-  if (!file) throw new Error("לא נמצא games.js במאגר. ודא שהעלית את כל קובצי PLAYHUB.");
-  const raw = atob(file.content.replace(/\s/g, ""));
-  const decoded = new TextDecoder().decode(Uint8Array.from(raw, c => c.charCodeAt(0)));
+  if (!file) {
+    throw new Error("לא נמצא games.js במאגר. ודא שקובץ הקטלוג קיים בענף main.");
+  }
+  if (!file.content) {
+    throw new Error("GitHub לא החזיר את תוכן games.js. בדוק את גודל הקובץ.");
+  }
+
+  const binary = atob(file.content.replace(/\s/g, ""));
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  const decoded = new TextDecoder("utf-8").decode(bytes);
   const match = decoded.match(/window\.PLAYHUB_GAMES\s*=\s*(\[[\s\S]*\])\s*;?/);
-  if (!match) throw new Error("לא הצלחתי לקרוא את רשימת המשחקים מ-games.js");
+  if (!match) throw new Error("לא הצלחתי לקרוא את רשימת המשחקים מתוך games.js.");
+
   const games = JSON.parse(match[1]);
+  if (!Array.isArray(games)) throw new Error("הנתון PLAYHUB_GAMES חייב להיות מערך.");
   return { games, sha: file.sha };
 }
 
@@ -95,235 +149,292 @@ async function writeCatalog(games) {
 }
 
 function findIndex(files) {
-  const exact = files.find(f => f.path.toLowerCase() === "index.html");
-  if (exact) return exact;
-  return files.find(f => f.path.toLowerCase().endsWith("/index.html"));
+  return files.find((file) => file.path.toLowerCase() === "index.html") ||
+    files.find((file) => file.path.toLowerCase().endsWith("/index.html"));
 }
 
 async function loadGames() {
   const list = $("#gameList");
+  if (!list) return;
+
+  list.textContent = "טוען משחקים…";
   try {
     const { games } = await readCatalog();
     if (!games.length) {
-      list.innerHTML = "אין משחקים עדיין.";
+      list.textContent = "אין משחקים עדיין.";
       return;
     }
-    list.innerHTML = games.map(g => `
+
+    list.innerHTML = games.map((game) => `
       <div class="game-row">
         <div>
-          <strong>${esc(g.title)}</strong>
-          <span class="small"> — ${esc(g.category || "אחר")}${g.featured ? " ⭐" : ""}</span>
+          <strong>${escapeHTML(game.title)}</strong>
+          <span class="small"> — ${escapeHTML(game.category || "אחר")}${game.featured ? " ⭐" : ""}</span>
         </div>
         <div class="actions">
-          <button class="btn-edit" data-edit="${esc(g.id)}">ערוך</button>
-          <button class="btn-delete" data-delete="${esc(g.id)}">מחק</button>
+          <button type="button" class="btn-edit" data-edit="${escapeHTML(game.id)}">ערוך</button>
+          <button type="button" class="btn-delete" data-delete="${escapeHTML(game.id)}">מחק</button>
         </div>
       </div>
     `).join("");
-  } catch (e) {
-    list.innerHTML = `<span style="color:#ff9b9b">${esc(e.message)}</span>`;
+  } catch (error) {
+    list.textContent = error.message || "טעינת המשחקים נכשלה.";
   }
 }
 
 async function connect() {
-  const owner = $("#owner").value.trim();
-  const repo = $("#repo").value.trim();
-  const token = $("#token").value.trim();
-  if (!owner || !repo || !token) throw new Error("יש למלא Owner, Repository ו-Token.");
+  const owner = $("#owner")?.value.trim();
+  const repo = $("#repo")?.value.trim();
+  const token = $("#token")?.value.trim();
+
+  if (!owner || !repo || !token) {
+    throw new Error("יש למלא שם משתמש (Owner), שם מאגר (Repository) וטוקן.");
+  }
+
   auth = { owner, repo, token, branch: "main" };
-  await gh(repoPath(""));
-  $("#connectSection").classList.add("hidden");
-  $("#managerSection").classList.remove("hidden");
-  $("#repoInfo").textContent = `מחובר ל-${owner}/${repo} (branch: ${auth.branch}). המפתח נשמר בזיכרון של הלשונית בלבד.`;
+  await githubRequest(repositoryPath(""));
+
+  $("#connectSection")?.classList.add("hidden");
+  $("#managerSection")?.classList.remove("hidden");
+  const repoInfo = $("#repoInfo");
+  if (repoInfo) {
+    repoInfo.textContent = `מחובר ל-${owner}/${repo} (branch: ${auth.branch}). הטוקן נשמר בזיכרון הלשונית בלבד.`;
+  }
+
   await loadGames();
-  globalStatus("התחברת בהצלחה. אפשר להעלות ולערוך משחקים.");
+  globalStatus("התחברת בהצלחה ל-GitHub.");
 }
 
-$("#connectBtn").addEventListener("click", async () => {
+$("#connectBtn")?.addEventListener("click", async () => {
+  const button = $("#connectBtn");
+  if (button) button.disabled = true;
+  globalStatus("בודק חיבור והרשאות GitHub…");
   try {
-    globalStatus("בודק הרשאות GitHub…");
     await connect();
-  } catch (e) {
+  } catch (error) {
     auth = null;
-    globalStatus(e.message, true);
+    globalStatus(error.message || "ההתחברות נכשלה.", true);
+  } finally {
+    if (button) button.disabled = false;
   }
 });
-$("#uploadForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const btn = $("#uploadBtn");
-  btn.disabled = true;
+
+// Upload a new game from a ZIP file and a banner image.
+$("#uploadForm")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = $("#uploadBtn");
+  if (button) button.disabled = true;
+
   try {
-    const title = $("#title").value.trim();
-    const zip = $("#gameZip").files[0];
-    const banner = $("#banner").files[0];
-    if (!title || !zip || !banner) throw new Error("חובה לבחור שם, ZIP ובאנר.");
+    if (!auth) throw new Error("צריך להתחבר ל-GitHub קודם.");
+    const title = $("#title")?.value.trim();
+    const zip = $("#gameZip")?.files?.[0];
+    const banner = $("#banner")?.files?.[0];
+
+    if (!title || !zip || !banner) throw new Error("חובה לבחור שם למשחק, קובץ ZIP ובאנר.");
     if (zip.size > 50 * 1024 * 1024) throw new Error("קובץ ה-ZIP גדול מ-50MB.");
-    if (!["image/png", "image/jpeg", "image/webp"].includes(banner.type) || banner.size > 5 * 1024 * 1024)
-      throw new Error("הבאנר חייב להיות PNG/JPG/WEBP עד 5MB.");
+    if (!["image/png", "image/jpeg", "image/webp"].includes(banner.type) || banner.size > 5 * 1024 * 1024) {
+      throw new Error("הבאנר חייב להיות PNG, JPG או WEBP ובגודל עד 5MB.");
+    }
 
     status("פותח ובודק את קובץ המשחק…");
     const unzipped = unzipSync(new Uint8Array(await zip.arrayBuffer()));
-    const entries = Object.entries(unzipped).filter(([p, v]) => !p.endsWith("/") && v instanceof Uint8Array);
-    if (!entries.length || entries.length > 500) throw new Error("ה-ZIP חייב להכיל בין 1 ל-500 קבצים.");
+    const entries = Object.entries(unzipped).filter(([path, data]) => !path.endsWith("/") && data instanceof Uint8Array);
+    if (!entries.length || entries.length > 500) {
+      throw new Error("קובץ ה-ZIP חייב להכיל בין קובץ אחד ל-500 קבצים.");
+    }
 
-    let total = 0;
+    let totalSize = 0;
     const files = [];
     for (const [rawPath, data] of entries) {
       const path = rawPath.replace(/\\/g, "/");
-      if (path.startsWith("/") || path.split("/").some(x => !x || x === "." || x === ".."))
-        throw new Error("נמצא נתיב לא בטוח בתוך ה-ZIP.");
-      total += data.length;
-      if (total > 80 * 1024 * 1024) throw new Error("המשחק גדול מדי לאחר חילוץ.");
+      const segments = path.split("/");
+      if (path.startsWith("/") || segments.some((part) => !part || part === "." || part === "..")) {
+        throw new Error("נמצא נתיב לא בטוח בתוך קובץ ה-ZIP.");
+      }
+      totalSize += data.length;
+      if (totalSize > 80 * 1024 * 1024) throw new Error("המשחק גדול מדי לאחר חילוץ (מעל 80MB).");
       files.push({ path, data });
     }
 
-    const index = findIndex(files);
-    if (!index) throw new Error("לא נמצא index.html בתוך ה-ZIP.");
-    const prefix = index.path.toLowerCase() === "index.html" ? "" : index.path.slice(0, -"index.html".length);
-    const selected = prefix ? files.filter(f => f.path.startsWith(prefix)) : files;
-    const indexPath = index.path.slice(prefix.length);
+    const indexFile = findIndex(files);
+    if (!indexFile) throw new Error("לא נמצא index.html בתוך קובץ ה-ZIP.");
+
+    const prefix = indexFile.path.toLowerCase() === "index.html"
+      ? ""
+      : indexFile.path.slice(0, -"index.html".length);
+    const selectedFiles = prefix ? files.filter((file) => file.path.startsWith(prefix)) : files;
+    const indexRelativePath = indexFile.path.slice(prefix.length);
 
     const id = `${safeId(title)}-${crypto.randomUUID().slice(0, 8)}`;
     const { games } = await readCatalog();
-    const bannerExt = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[banner.type];
-    const bannerPath = `games/${id}/banner.${bannerExt}`;
-    const updated = {
+    const bannerExtension = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[banner.type];
+    const bannerPath = `games/${id}/banner.${bannerExtension}`;
+    const newGame = {
       id,
       title,
-      description: $("#description").value.trim().slice(0, 180),
-      category: $("#category").value,
-      featured: $("#featured").checked,
+      description: $("#description")?.value.trim().slice(0, 180) || "",
+      category: $("#category")?.value || "אחר",
+      featured: Boolean($("#featured")?.checked),
       banner: bannerPath,
-      url: `games/${id}/${prefix}${indexPath}`,
+      url: `games/${id}/${prefix}${indexRelativePath}`,
       createdAt: new Date().toISOString()
     };
 
-    for (let i = 0; i < selected.length; i++) {
-      const f = selected[i];
-      const path = `games/${id}/${f.path}`;
-      status(`מעלה קובץ ${i + 1} מתוך ${selected.length}: ${f.path}`);
-      await putFile(path, f.data, `Add ${title}: ${f.path}`);
+    for (let index = 0; index < selectedFiles.length; index++) {
+      const file = selectedFiles[index];
+      const destination = `games/${id}/${file.path}`;
+      status(`מעלה קובץ ${index + 1} מתוך ${selectedFiles.length}: ${file.path}`);
+      await putFile(destination, file.data, `Add ${title}: ${file.path}`);
     }
 
     status("מעלה באנר…");
     await putFile(bannerPath, new Uint8Array(await banner.arrayBuffer()), `Add ${title} banner`);
 
     status("מעדכן את קטלוג המשחקים…");
-    games.unshift(updated);
+    games.unshift(newGame);
     await writeCatalog(games);
 
-    $("#uploadForm").reset();
+    $("#uploadForm")?.reset();
     status("המשחק הועלה בהצלחה!");
     await loadGames();
-  } catch (err) {
-    status(err.message || "ההעלאה נכשלה.", true);
+  } catch (error) {
+    status(error.message || "העלאת המשחק נכשלה.", true);
   } finally {
-    btn.disabled = false;
+    if (button) button.disabled = false;
   }
 });
 
-async function deleteGameFiles(id) {
-  const ref = await gh(repoPath(`git/ref/heads/${encodeURIComponent(auth.branch)}`));
-  const commit = await gh(repoPath(`git/commits/${ref.object.sha}`));
-  const tree = await gh(repoPath(`git/trees/${commit.tree.sha}?recursive=1`));
-  if (tree.truncated) throw new Error("מאגר הקבצים גדול מדי למחיקה אוטומטית. אפשר להסיר את המשחק מהקטלוג ולמחוק את התיקייה ידנית ב-GitHub.");
-  const prefix = `games/${id}/`;
-  const remove = tree.tree.filter(x => x.path.startsWith(prefix));
-  if (!remove.length) return;
-  const newTree = await gh(repoPath("git/trees"), {
+async function deleteGameFiles(gameId) {
+  const reference = await githubRequest(repositoryPath(`git/ref/heads/${encodeURIComponent(auth.branch)}`));
+  const commit = await githubRequest(repositoryPath(`git/commits/${reference.object.sha}`));
+  const tree = await githubRequest(repositoryPath(`git/trees/${commit.tree.sha}?recursive=1`));
+
+  if (tree.truncated) {
+    throw new Error("מאגר הקבצים גדול מדי למחיקה אוטומטית. אפשר להסיר את המשחק מהקטלוג ולמחוק את התיקייה ידנית ב-GitHub.");
+  }
+
+  const folderPrefix = `games/${gameId}/`;
+  const filesToRemove = tree.tree.filter((item) => item.path.startsWith(folderPrefix));
+  if (!filesToRemove.length) return;
+
+  const newTree = await githubRequest(repositoryPath("git/trees"), {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       base_tree: commit.tree.sha,
-      tree: remove.map(x => ({ path: x.path, mode: x.mode, type: x.type, sha: null }))
+      tree: filesToRemove.map((item) => ({
+        path: item.path,
+        mode: item.mode,
+        type: item.type,
+        sha: null
+      }))
     })
   });
-  const newCommit = await gh(repoPath("git/commits"), {
+
+  const newCommit = await githubRequest(repositoryPath("git/commits"), {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      message: `Delete PLAYHUB game ${id}`,
+      message: `Delete PLAYHUB game ${gameId}`,
       tree: newTree.sha,
-      parents: [ref.object.sha]
+      parents: [reference.object.sha]
     })
   });
-  await gh(repoPath(`git/refs/heads/${encodeURIComponent(auth.branch)}`), {
+
+  await githubRequest(repositoryPath(`git/refs/heads/${encodeURIComponent(auth.branch)}`), {
     method: "PATCH",
-    headers: { "content-type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ sha: newCommit.sha })
   });
 }
 
-$("#gameList").addEventListener("click", async e => {
-  const editId = e.target?.dataset?.edit;
-  const deleteId = e.target?.dataset?.delete;
+$("#gameList")?.addEventListener("click", async (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const editButton = target.closest("[data-edit]");
+  const deleteButton = target.closest("[data-delete]");
 
-  if (deleteId) {
-    if (!confirm("למחוק את המשחק ואת כל הקבצים שלו ממאגר GitHub?")) return;
-    const button = e.target;
-    button.disabled = true;
+  if (deleteButton) {
+    const gameId = deleteButton.dataset.delete;
+    if (!gameId || !confirm("למחוק את המשחק ואת כל הקבצים שלו ממאגר GitHub?")) return;
+    deleteButton.disabled = true;
     try {
       const { games } = await readCatalog();
-      await deleteGameFiles(deleteId);
-      await writeCatalog(games.filter(g => g.id !== deleteId));
-      status("המשחק וכל הקבצים שלו נמחקו מהאתר ומהמאגר.");
+      await deleteGameFiles(gameId);
+      await writeCatalog(games.filter((game) => game.id !== gameId));
+      status("המשחק וכל הקבצים שלו נמחקו.");
+      $("#editSection")?.classList.add("hidden");
       await loadGames();
-      $("#editSection").classList.add("hidden");
-    } catch (err) {
-      status(err.message, true);
+    } catch (error) {
+      status(error.message || "מחיקת המשחק נכשלה.", true);
     } finally {
-      button.disabled = false;
+      deleteButton.disabled = false;
     }
     return;
   }
 
-  if (editId) {
+  if (editButton) {
     try {
+      const gameId = editButton.dataset.edit;
       const { games } = await readCatalog();
-      const game = games.find(g => g.id === editId);
-      if (!game) throw new Error("המשחק לא נמצא.");
+      const game = games.find((item) => item.id === gameId);
+      if (!game) throw new Error("המשחק לא נמצא בקטלוג.");
+
       $("#editId").value = game.id;
       $("#editTitle").value = game.title || "";
       $("#editDescription").value = game.description || "";
       $("#editCategory").value = game.category || "אחר";
-      $("#editFeatured").checked = !!game.featured;
-      $("#editSection").classList.remove("hidden");
-      $("#editSection").scrollIntoView({ behavior: "smooth" });
-    } catch (err) {
-      status(err.message, true);
+      $("#editFeatured").checked = Boolean(game.featured);
+      $("#editSection")?.classList.remove("hidden");
+      $("#editSection")?.scrollIntoView({ behavior: "smooth" });
+    } catch (error) {
+      status(error.message || "לא ניתן לפתוח את פרטי המשחק.", true);
     }
   }
 });
 
-$("#editForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const id = $("#editId").value;
+$("#editForm")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const saveButton = $("#editForm button[type='submit']");
+  if (saveButton) saveButton.disabled = true;
+
   try {
+    const gameId = $("#editId")?.value;
     const { games } = await readCatalog();
-    const idx = games.findIndex(g => g.id === id);
-    if (idx === -1) throw new Error("המשחק לא נמצא.");
-    games[idx].title = $("#editTitle").value.trim();
-    games[idx].description = $("#editDescription").value.trim().slice(0, 180);
-    games[idx].category = $("#editCategory").value;
-    games[idx].featured = $("#editFeatured").checked;
+    const gameIndex = games.findIndex((game) => game.id === gameId);
+    if (gameIndex === -1) throw new Error("המשחק לא נמצא בקטלוג.");
+
+    const title = $("#editTitle")?.value.trim();
+    if (!title) throw new Error("צריך להזין שם למשחק.");
+
+    games[gameIndex].title = title;
+    games[gameIndex].description = $("#editDescription")?.value.trim().slice(0, 180) || "";
+    games[gameIndex].category = $("#editCategory")?.value || "אחר";
+    games[gameIndex].featured = Boolean($("#editFeatured")?.checked);
+
     status("שומר שינויים…");
     await writeCatalog(games);
     status("השינויים נשמרו בהצלחה!");
-    $("#editSection").classList.add("hidden");
+    $("#editSection")?.classList.add("hidden");
     await loadGames();
-  } catch (err) {
-    status(err.message, true);
+  } catch (error) {
+    status(error.message || "שמירת השינויים נכשלה.", true);
+  } finally {
+    if (saveButton) saveButton.disabled = false;
   }
 });
 
-$("#cancelEditBtn").addEventListener("click", () => {
-  $("#editSection").classList.add("hidden");
+$("#cancelEditBtn")?.addEventListener("click", () => {
+  $("#editSection")?.classList.add("hidden");
 });
 
-$("#logoutBtn").addEventListener("click", () => {
+$("#logoutBtn")?.addEventListener("click", () => {
   auth = null;
-  $("#token").value = "";
-  $("#managerSection").classList.add("hidden");
-  $("#connectSection").classList.remove("hidden");
-  globalStatus("התנתקת. מומלץ גם לבטל את המפתח ב-GitHub אם השתמשת במחשב ציבורי.");
+  const tokenInput = $("#token");
+  if (tokenInput) tokenInput.value = "";
+  $("#managerSection")?.classList.add("hidden");
+  $("#connectSection")?.classList.remove("hidden");
+  globalStatus("התנתקת. הטוקן נמחק מזיכרון הלשונית.");
 });
+
