@@ -1,13 +1,12 @@
-import { unzipSync } from "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js";
+import { unzipSync } from "https://jsdelivr.net";
 
 const $ = (s) => document.querySelector(s);
 let auth = null;
-const API = "https://api.github.com";
+const API = "https://github.com";
 
 const headers = () => ({
   Authorization: `Bearer ${auth.token}`,
-  Accept: "application/vnd.github+json",
-  "X-GitHub-Api-Version": "2022-11-28"
+  Accept: "application/vnd.github+json"
 });
 
 const status = (msg, error = false) => {
@@ -132,7 +131,6 @@ async function connect() {
   const token = $("#token").value.trim();
   if (!owner || !repo || !token) throw new Error("יש למלא Owner, Repository ו-Token.");
   auth = { owner, repo, token, branch: "main" };
-  // בדיקה בסיסית
   await gh(repoPath(""));
   $("#connectSection").classList.add("hidden");
   $("#managerSection").classList.remove("hidden");
@@ -264,7 +262,6 @@ $("#gameList").addEventListener("click", async e => {
   const editId = e.target?.dataset?.edit;
   const deleteId = e.target?.dataset?.delete;
 
-  // מחיקה
   if (deleteId) {
     if (!confirm("למחוק את המשחק ואת כל הקבצים שלו ממאגר GitHub?")) return;
     const button = e.target;
@@ -282,57 +279,3 @@ $("#gameList").addEventListener("click", async e => {
       button.disabled = false;
     }
     return;
-  }
-
-  // עריכה
-  if (editId) {
-    try {
-      const { games } = await readCatalog();
-      const game = games.find(g => g.id === editId);
-      if (!game) throw new Error("המשחק לא נמצא.");
-      $("#editId").value = game.id;
-      $("#editTitle").value = game.title || "";
-      $("#editDescription").value = game.description || "";
-      $("#editCategory").value = game.category || "אחר";
-      $("#editFeatured").checked = !!game.featured;
-      $("#editSection").classList.remove("hidden");
-      $("#editSection").scrollIntoView({ behavior: "smooth" });
-    } catch (err) {
-      status(err.message, true);
-    }
-  }
-});
-
-// שמירת עריכה
-$("#editForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const id = $("#editId").value;
-  try {
-    const { games } = await readCatalog();
-    const idx = games.findIndex(g => g.id === id);
-    if (idx === -1) throw new Error("המשחק לא נמצא.");
-    games[idx].title = $("#editTitle").value.trim();
-    games[idx].description = $("#editDescription").value.trim().slice(0, 180);
-    games[idx].category = $("#editCategory").value;
-    games[idx].featured = $("#editFeatured").checked;
-    status("שומר שינויים…");
-    await writeCatalog(games);
-    status("השינויים נשמרו בהצלחה!");
-    $("#editSection").classList.add("hidden");
-    await loadGames();
-  } catch (err) {
-    status(err.message, true);
-  }
-});
-
-$("#cancelEditBtn").addEventListener("click", () => {
-  $("#editSection").classList.add("hidden");
-});
-
-$("#logoutBtn").addEventListener("click", () => {
-  auth = null;
-  $("#token").value = "";
-  $("#managerSection").classList.add("hidden");
-  $("#connectSection").classList.remove("hidden");
-  globalStatus("התנתקת. מומלץ גם לבטל את המפתח ב-GitHub אם השתמשת במחשב ציבורי.");
-});
