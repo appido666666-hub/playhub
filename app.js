@@ -15,6 +15,7 @@ const TEXTS = {
   es: { navGames: "Juegos", navAbout: "Acerca de", eyebrow: "TU LUGAR PARA JUGAR", hero1: "Grandes juegos.", hero2: "Diversión sin fin.", heroDesc: "Todos los juegos en un solo lugar: entra, elige y juega. Un mundo de nuevas experiencias te espera.", heroCta: "¡A jugar!", statGames: "juegos en el sitio", statFun: "momentos de diversión", sectionEyebrow: "NUESTRA BIBLIOTECA", sectionTitle: "Elige un juego", sectionTitle2: "y empieza", search: "Buscar juegos...", filterAll: "Todos", filterFeatured: "Destacados ⭐", filterNew: "Añadidos recientemente ✨", games: "juegos", play: "Jugar ahora", close: "Cerrar ✕", openNew: "Abrir en pestaña nueva ↗", noGames: "El primer juego llegará pronto", noGamesDesc: "Aún no se han añadido juegos.", noResults: "No encontramos juegos", noResultsDesc: "Prueba otra palabra o borra la búsqueda.", aboutTitle: "Juegos. Comunidad. Diversión.", aboutText: "PLAYHUB es la casa de nuestros juegos de navegador. Encuentra un juego, busca por nombre y disfruta, sin instalar nada.", footer: "Hecho para momentos de diversión", featured: "Destacado", other: "Otro", action: "Acción", racing: "Carreras", sports: "Deportes", puzzle: "Puzles", adventure: "Aventura", arcade: "Arcade" },
   fr: { navGames: "Jeux", navAbout: "À propos", eyebrow: "VOTRE ESPACE DE JEU", hero1: "De super jeux.", hero2: "Du plaisir sans fin.", heroDesc: "Tous les jeux au même endroit : entrez, choisissez et jouez. Un monde de nouvelles expériences vous attend.", heroCta: "On joue !", statGames: "jeux sur le site", statFun: "moments de plaisir", sectionEyebrow: "NOTRE BIBLIOTHÈQUE", sectionTitle: "Choisissez un jeu", sectionTitle2: "et c’est parti", search: "Rechercher un jeu...", filterAll: "Tous", filterFeatured: "Sélection ⭐", filterNew: "Ajoutés récemment ✨", games: "jeux", play: "Jouer maintenant", close: "Fermer ✕", openNew: "Ouvrir dans un nouvel onglet ↗", noGames: "Le premier jeu arrive bientôt", noGamesDesc: "Aucun jeu n’a encore été ajouté.", noResults: "Aucun jeu trouvé", noResultsDesc: "Essayez un autre mot ou effacez la recherche.", aboutTitle: "Jeux. Communauté. Plaisir.", aboutText: "PLAYHUB est la maison de nos jeux de navigateur. Trouvez un jeu, cherchez par nom et amusez-vous, sans rien installer.", footer: "Conçu pour des moments de plaisir", featured: "Sélection", other: "Autre", action: "Action", racing: "Course", sports: "Sport", puzzle: "Réflexion", adventure: "Aventure", arcade: "Arcade" }
 };
+
 // Categories are written in Hebrew inside game.json; this maps them to the translated names above.
 const CATEGORY_KEYS = { "אחר": "other", "אקשן": "action", "מרוצים": "racing", "ספורט": "sports", "חשיבה": "puzzle", "הרפתקאות": "adventure", "ארקייד": "arcade" };
 
@@ -28,6 +29,19 @@ const categoryLabel = category => (CATEGORY_KEYS[category] ? t(CATEGORY_KEYS[cat
 const escapeHtml = text => String(text ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const safeCssUrl = url => String(url || "").replace(/[\\'"\n\r()]/g, "");
 
+const LANG_NAMES = {
+  he: "עברית",
+  en: "English",
+  ar: "العربية",
+  es: "Español",
+  fr: "Français"
+};
+
+function updateLangButton() {
+  const label = document.getElementById("langLabel");
+  if (label) label.textContent = LANG_NAMES[lang] || "עברית";
+}
+
 function applyLanguage(newLang) {
   lang = TEXTS[newLang] ? newLang : "he";
   store.set("playhub-language", lang);
@@ -37,7 +51,7 @@ function applyLanguage(newLang) {
   document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
   $("#ctaArrow").textContent = rtl ? "←" : "→";
-  $("#languageSelect").value = lang;
+  updateLangButton();
   render();
 }
 
@@ -64,12 +78,34 @@ function playGame(id) {
   $("#gameFrame").src = game.url;
   $("#playerModal").hidden = false;
 }
+
 function closeGame() {
   $("#gameFrame").src = "about:blank"; // stops the game (and its sound)
   $("#playerModal").hidden = true;
 }
 
-$("#languageSelect").addEventListener("change", e => applyLanguage(e.target.value));
+// ---- Language menu (click to open) ----
+const langBtn = document.getElementById("langBtn");
+const langList = document.getElementById("langList");
+
+if (langBtn && langList) {
+  langBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    langList.hidden = !langList.hidden;
+  });
+
+  langList.addEventListener("click", function (e) {
+    const item = e.target.closest("[data-lang]");
+    if (!item) return;
+    applyLanguage(item.dataset.lang);
+    langList.hidden = true;
+  });
+
+  document.addEventListener("click", function () {
+    langList.hidden = true;
+  });
+}
+
 $("#search").addEventListener("input", render);
 $("#filters").addEventListener("click", e => {
   const button = e.target.closest("[data-filter]");
