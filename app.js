@@ -1,5 +1,3 @@
-// PLAYHUB (static version)
-
 const $ = selector => document.querySelector(selector);
 const store = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
@@ -10,82 +8,82 @@ const TEXTS = {
   he: {
     navGames: "משחקים", navAbout: "על האתר", eyebrow: "המקום שלך לשחק",
     hero1: "משחקים טובים.", hero2: "כיף בלי סוף.",
-    heroDesc: "כל המשחקים במקום אחד — נכנסים, בוחרים ומשחקים. עולם של חוויות חדשות מחכה לך.",
+    heroDesc: "כל המשחקים במקום אחד — בלי התקנות, בלי הרשמה, פשוט בוחרים ומשחקים. אקשן, חשיבה, מרוצים ועוד, ישירות מהדפדפן.",
     heroCta: "יאללה, למשחקים", statGames: "משחקים באתר", statFun: "רגעים של כיף",
     sectionEyebrow: "הספרייה שלנו", sectionTitle: "בחרו משחק", sectionTitle2: "ותתחילו",
-    search: "חיפוש משחק...", filterAll: "הכל", filterFeatured: "מומלצים ⭐", filterNew: "נוספו לאחרונה ✨",
+    search: "חיפוש משחק...", filterAll: "הכל", filterFeatured: "מומלצים ⭐", filterNew: "חדשים ✨",
     games: "משחקים", play: "שחק עכשיו", close: "סגירה ✕", openNew: "פתח בחלון חדש ↗",
     noGames: "המשחק הראשון עוד רגע כאן", noGamesDesc: "עוד לא נוספו משחקים לאתר.",
-    noResults: "לא מצאנו משחק כזה", noResultsDesc: "נסו מילה אחרת או נקו את החיפוש.",
-    aboutTitle: "משחקים. קהילה. כיף.",
-    aboutText: "PLAYHUB הוא הבית למשחקי הדפדפן שלנו. מצאו משחק, חפשו לפי שם ותיהנו — בלי התקנות.",
+    noResults: "לא מצאנו משחק כזה", noResultsDesc: "נסו מילה אחרת, קטגוריה אחרת או נקו את החיפוש.",
+    aboutTitle: "משחקים. סדר. כיף.",
+    aboutText: "PLAYHUB הוא ספריית משחקי דפדפן מסודרת לפי קטגוריות. כאן אפשר למצוא משחקי אקשן, ארקייד, חשיבה, מרוצים, ספורט והרפתקאות — ולשחק מיד, בלי להוריד כלום. האתר מתאים למחשב ולמובייל, ומתעדכן עם משחקים חדשים.",
     footer: "נבנה בשביל רגעים של כיף", featured: "מומלץ",
     other: "אחר", action: "אקשן", racing: "מרוצים", sports: "ספורט",
-    puzzle: "חשיבה", adventure: "הרפתקאות", arcade: "ארקייד"
+    puzzle: "חשיבה", adventure: "הרפתקאות", arcade: "ארקייד", shooter: "יריות", strategy: "אסטרטגיה"
   },
   en: {
     navGames: "Games", navAbout: "About", eyebrow: "YOUR PLACE TO PLAY",
     hero1: "Great games.", hero2: "Endless fun.",
-    heroDesc: "All the games in one place — jump in, pick one and play. A world of new experiences is waiting for you.",
+    heroDesc: "All the games in one place — no installs, no sign-up, just pick and play. Action, puzzles, racing and more, right in your browser.",
     heroCta: "Let’s play", statGames: "games on the site", statFun: "moments of fun",
     sectionEyebrow: "OUR LIBRARY", sectionTitle: "Pick a game", sectionTitle2: "and start",
-    search: "Search games...", filterAll: "All", filterFeatured: "Featured ⭐", filterNew: "Recently added ✨",
+    search: "Search games...", filterAll: "All", filterFeatured: "Featured ⭐", filterNew: "New ✨",
     games: "games", play: "Play now", close: "Close ✕", openNew: "Open in new tab ↗",
     noGames: "The first game is coming soon", noGamesDesc: "No games have been added yet.",
-    noResults: "No games found", noResultsDesc: "Try another word or clear the search.",
-    aboutTitle: "Games. Community. Fun.",
-    aboutText: "PLAYHUB is home to our browser games. Find a game, search by name and enjoy — nothing to install.",
+    noResults: "No games found", noResultsDesc: "Try another word, another category, or clear the search.",
+    aboutTitle: "Games. Order. Fun.",
+    aboutText: "PLAYHUB is a browser-game library organized by category. Find action, arcade, puzzle, racing, sports and adventure games — and play instantly, with nothing to download. Works on desktop and mobile, and grows with new games.",
     footer: "Built for moments of fun", featured: "Featured",
     other: "Other", action: "Action", racing: "Racing", sports: "Sports",
-    puzzle: "Puzzle", adventure: "Adventure", arcade: "Arcade"
+    puzzle: "Puzzle", adventure: "Adventure", arcade: "Arcade", shooter: "Shooter", strategy: "Strategy"
   },
   ar: {
     navGames: "الألعاب", navAbout: "عن الموقع", eyebrow: "مكانك للّعب",
     hero1: "ألعاب رائعة.", hero2: "متعة بلا حدود.",
-    heroDesc: "كل الألعاب في مكان واحد — ادخل، اختر والعب. عالم من التجارب الجديدة بانتظارك.",
+    heroDesc: "كل الألعاب في مكان واحد — بدون تثبيت وبدون تسجيل. أكشن وألغاز وسباقات وأكثر مباشرة من المتصفح.",
     heroCta: "هيّا إلى الألعاب", statGames: "لعبة في الموقع", statFun: "لحظات من المتعة",
     sectionEyebrow: "مكتبتنا", sectionTitle: "اختر لعبة", sectionTitle2: "وابدأ",
-    search: "ابحث عن لعبة...", filterAll: "الكل", filterFeatured: "مميزة ⭐", filterNew: "أُضيفت مؤخرًا ✨",
+    search: "ابحث عن لعبة...", filterAll: "الكل", filterFeatured: "مميزة ⭐", filterNew: "جديدة ✨",
     games: "ألعاب", play: "العب الآن", close: "إغلاق ✕", openNew: "فتح في نافذة جديدة ↗",
     noGames: "اللعبة الأولى قادمة قريبًا", noGamesDesc: "لم تتم إضافة ألعاب بعد.",
-    noResults: "لم نجد لعبة كهذه", noResultsDesc: "جرّب كلمة أخرى أو امسح البحث.",
-    aboutTitle: "ألعاب. مجتمع. متعة.",
-    aboutText: "PLAYHUB هو بيت ألعاب المتصفح لدينا. اعثر على لعبة وابحث بالاسم واستمتع — بدون تثبيت.",
+    noResults: "لم نجد لعبة كهذه", noResultsDesc: "جرّب كلمة أخرى أو فئة أخرى أو امسح البحث.",
+    aboutTitle: "ألعاب. ترتيب. متعة.",
+    aboutText: "PLAYHUB مكتبة ألعاب متصفح مرتبة حسب الفئات. ابحث عن أكشن وأركيد وألغاز وسباقات ورياضة ومغامرات — والعب فورًا بدون تحميل. يعمل على الكمبيوتر والجوال ويتحدث بألعاب جديدة.",
     footer: "صُمّم للحظات المتعة", featured: "مميزة",
     other: "أخرى", action: "أكشن", racing: "سباقات", sports: "رياضة",
-    puzzle: "ألغاز", adventure: "مغامرات", arcade: "أركيد"
+    puzzle: "ألغاز", adventure: "مغامرات", arcade: "أركيد", shooter: " إطلاق نار", strategy: "استراتيجية"
   },
   es: {
     navGames: "Juegos", navAbout: "Acerca de", eyebrow: "TU LUGAR PARA JUGAR",
     hero1: "Grandes juegos.", hero2: "Diversión sin fin.",
-    heroDesc: "Todos los juegos en un solo lugar: entra, elige y juega. Un mundo de nuevas experiencias te espera.",
+    heroDesc: "Todos los juegos en un solo lugar: sin instalaciones ni registro. Acción, puzzles, carreras y más, directo en el navegador.",
     heroCta: "¡A jugar!", statGames: "juegos en el sitio", statFun: "momentos de diversión",
     sectionEyebrow: "NUESTRA BIBLIOTECA", sectionTitle: "Elige un juego", sectionTitle2: "y empieza",
-    search: "Buscar juegos...", filterAll: "Todos", filterFeatured: "Destacados ⭐", filterNew: "Añadidos recientemente ✨",
+    search: "Buscar juegos...", filterAll: "Todos", filterFeatured: "Destacados ⭐", filterNew: "Nuevos ✨",
     games: "juegos", play: "Jugar ahora", close: "Cerrar ✕", openNew: "Abrir en pestaña nueva ↗",
     noGames: "El primer juego llegará pronto", noGamesDesc: "Aún no se han añadido juegos.",
-    noResults: "No encontramos juegos", noResultsDesc: "Prueba otra palabra o borra la búsqueda.",
-    aboutTitle: "Juegos. Comunidad. Diversión.",
-    aboutText: "PLAYHUB es la casa de nuestros juegos de navegador. Encuentra un juego, busca por nombre y disfruta, sin instalar nada.",
+    noResults: "No encontramos juegos", noResultsDesc: "Prueba otra palabra, otra categoría o borra la búsqueda.",
+    aboutTitle: "Juegos. Orden. Diversión.",
+    aboutText: "PLAYHUB es una biblioteca de juegos de navegador organizada por categorías. Encuentra acción, arcade, puzzles, carreras, deportes y aventura, y juega al instante sin descargar nada. Funciona en PC y móvil, y crece con juegos nuevos.",
     footer: "Hecho para momentos de diversión", featured: "Destacado",
     other: "Otro", action: "Acción", racing: "Carreras", sports: "Deportes",
-    puzzle: "Puzles", adventure: "Aventura", arcade: "Arcade"
+    puzzle: "Puzles", adventure: "Aventura", arcade: "Arcade", shooter: "Disparos", strategy: "Estrategia"
   },
   fr: {
     navGames: "Jeux", navAbout: "À propos", eyebrow: "VOTRE ESPACE DE JEU",
     hero1: "De super jeux.", hero2: "Du plaisir sans fin.",
-    heroDesc: "Tous les jeux au même endroit : entrez, choisissez et jouez. Un monde de nouvelles expériences vous attend.",
+    heroDesc: "Tous les jeux au même endroit — sans installation ni inscription. Action, réflexion, course et plus encore, directement dans le navigateur.",
     heroCta: "On joue !", statGames: "jeux sur le site", statFun: "moments de plaisir",
     sectionEyebrow: "NOTRE BIBLIOTHÈQUE", sectionTitle: "Choisissez un jeu", sectionTitle2: "et c’est parti",
-    search: "Rechercher un jeu...", filterAll: "Tous", filterFeatured: "Sélection ⭐", filterNew: "Ajoutés récemment ✨",
+    search: "Rechercher un jeu...", filterAll: "Tous", filterFeatured: "Sélection ⭐", filterNew: "Nouveaux ✨",
     games: "jeux", play: "Jouer maintenant", close: "Fermer ✕", openNew: "Ouvrir dans un nouvel onglet ↗",
     noGames: "Le premier jeu arrive bientôt", noGamesDesc: "Aucun jeu n’a encore été ajouté.",
-    noResults: "Aucun jeu trouvé", noResultsDesc: "Essayez un autre mot ou effacez la recherche.",
-    aboutTitle: "Jeux. Communauté. Plaisir.",
-    aboutText: "PLAYHUB est la maison de nos jeux de navigateur. Trouvez un jeu, cherchez par nom et amusez-vous, sans rien installer.",
+    noResults: "Aucun jeu trouvé", noResultsDesc: "Essayez un autre mot, une autre catégorie ou effacez la recherche.",
+    aboutTitle: "Jeux. Ordre. Plaisir.",
+    aboutText: "PLAYHUB est une bibliothèque de jeux navigateur classée par catégories. Trouvez action, arcade, puzzles, courses, sport et aventure — et jouez tout de suite, sans rien télécharger. Compatible PC et mobile, avec de nouveaux jeux au fil du temps.",
     footer: "Conçu pour des moments de plaisir", featured: "Sélection",
     other: "Autre", action: "Action", racing: "Course", sports: "Sport",
-    puzzle: "Réflexion", adventure: "Aventure", arcade: "Arcade"
+    puzzle: "Réflexion", adventure: "Aventure", arcade: "Arcade", shooter: "Tir", strategy: "Stratégie"
   }
 };
 
@@ -96,8 +94,11 @@ const CATEGORY_KEYS = {
   "מירוצים": "racing",
   "ספורט": "sports",
   "חשיבה": "puzzle",
+  "פאזל": "puzzle",
   "הרפתקאות": "adventure",
-  "ארקייד": "arcade"
+  "ארקייד": "arcade",
+  "יריות": "shooter",
+  "אסטרטגיה": "strategy"
 };
 
 const games = Array.isArray(window.PLAYHUB_GAMES) ? window.PLAYHUB_GAMES : [];
@@ -112,13 +113,7 @@ const escapeHtml = text => String(text ?? "").replace(/[&<>"']/g, c => ({
 }[c]));
 const safeCssUrl = url => String(url || "").replace(/[\\'"\n\r()]/g, "");
 
-const LANG_NAMES = {
-  he: "עברית",
-  en: "English",
-  ar: "العربية",
-  es: "Español",
-  fr: "Français"
-};
+const LANG_NAMES = { he: "עברית", en: "English", ar: "العربية", es: "Español", fr: "Français" };
 
 function updateLangButton() {
   const label = document.getElementById("langLabel");
@@ -131,12 +126,8 @@ function applyLanguage(newLang) {
   const rtl = lang === "he" || lang === "ar";
   document.documentElement.lang = lang;
   document.documentElement.dir = rtl ? "rtl" : "ltr";
-  document.querySelectorAll("[data-i18n]").forEach(el => {
-    el.textContent = t(el.dataset.i18n);
-  });
-  document.querySelectorAll("[data-i18n-ph]").forEach(el => {
-    el.placeholder = t(el.dataset.i18nPh);
-  });
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
   const arrow = $("#ctaArrow");
   if (arrow) arrow.textContent = rtl ? "←" : "→";
   updateLangButton();
@@ -149,12 +140,20 @@ function render() {
   let visible = games.filter(g =>
     !query ||
     `${g.title} ${g.description || ""} ${categoryLabel(g.category)} ${g.category || ""}`
-      .toLocaleLowerCase(lang)
-      .includes(query)
+      .toLocaleLowerCase(lang).includes(query)
   );
-  if (filter === "featured") visible = visible.filter(g => g.featured);
-  if (filter === "new") {
+
+  if (filter === "featured") {
+    visible = visible.filter(g => g.featured);
+  } else if (filter === "new") {
     visible = visible.slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  } else if (filter && filter !== "all") {
+    visible = visible.filter(g => {
+      const cat = (g.category || "").trim();
+      if (filter === "מרוצים") return cat === "מרוצים" || cat === "מירוצים";
+      if (filter === "חשיבה" || filter === "פאזל") return cat === "חשיבה" || cat === "פאזל";
+      return cat === filter;
+    });
   }
 
   const gc = $("#gameCount");
@@ -166,12 +165,7 @@ function render() {
   if (!grid) return;
 
   if (!visible.length) {
-    grid.innerHTML = `
-      <div class="empty-state">
-        <div class="empty-icon">🎮</div>
-        <h3>${escapeHtml(games.length ? t("noResults") : t("noGames"))}</h3>
-        <p>${escapeHtml(games.length ? t("noResultsDesc") : t("noGamesDesc"))}</p>
-      </div>`;
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">🎮</div><h3>${escapeHtml(games.length ? t("noResults") : t("noGames"))}</h3><p>${escapeHtml(games.length ? t("noResultsDesc") : t("noGamesDesc"))}</p></div>`;
     return;
   }
 
@@ -199,13 +193,11 @@ function enterFullscreen(el) {
   if (el.msRequestFullscreen) return el.msRequestFullscreen();
   return Promise.reject();
 }
-
 function exitFullscreen() {
   if (document.exitFullscreen) return document.exitFullscreen();
   if (document.webkitExitFullscreen) return document.webkitExitFullscreen();
   return Promise.resolve();
 }
-
 function updateFullscreenButton() {
   const btn = document.getElementById("playerFullscreen");
   if (!btn) return;
@@ -220,7 +212,6 @@ function playGame(id) {
   $("#gameFrame").src = game.url;
   $("#playerModal").hidden = false;
   updateFullscreenButton();
-
   setTimeout(() => {
     const shell = document.querySelector(".player-shell");
     enterFullscreen(shell).then(updateFullscreenButton).catch(() => {});
@@ -233,67 +224,50 @@ function closeGame() {
     $("#playerModal").hidden = true;
     updateFullscreenButton();
   };
-  if (document.fullscreenElement) {
-    exitFullscreen().finally(finish);
-  } else {
-    finish();
-  }
+  if (document.fullscreenElement) exitFullscreen().finally(finish);
+  else finish();
 }
 
-// Language menu
 const langBtn = document.getElementById("langBtn");
 const langList = document.getElementById("langList");
 if (langBtn && langList) {
-  langBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    langList.hidden = !langList.hidden;
-  });
-  langList.addEventListener("click", (e) => {
+  langBtn.addEventListener("click", e => { e.stopPropagation(); langList.hidden = !langList.hidden; });
+  langList.addEventListener("click", e => {
     const item = e.target.closest("[data-lang]");
     if (!item) return;
     applyLanguage(item.dataset.lang);
     langList.hidden = true;
   });
-  document.addEventListener("click", () => {
-    langList.hidden = true;
-  });
+  document.addEventListener("click", () => { langList.hidden = true; });
 }
 
-// Fullscreen button
 const fsBtn = document.getElementById("playerFullscreen");
 if (fsBtn) {
   fsBtn.addEventListener("click", () => {
     const shell = document.querySelector(".player-shell");
-    if (!document.fullscreenElement) {
-      enterFullscreen(shell).then(updateFullscreenButton).catch(() => {});
-    } else {
-      exitFullscreen().then(updateFullscreenButton).catch(() => {});
-    }
+    if (!document.fullscreenElement) enterFullscreen(shell).then(updateFullscreenButton).catch(() => {});
+    else exitFullscreen().then(updateFullscreenButton).catch(() => {});
   });
 }
 document.addEventListener("fullscreenchange", updateFullscreenButton);
 document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
 
 $("#search")?.addEventListener("input", render);
-$("#filters")?.addEventListener("click", (e) => {
+$("#filters")?.addEventListener("click", e => {
   const button = e.target.closest("[data-filter]");
   if (!button) return;
   filter = button.dataset.filter;
   $("#filters").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === button));
   render();
 });
-$("#gamesGrid")?.addEventListener("click", (e) => {
+$("#gamesGrid")?.addEventListener("click", e => {
   const button = e.target.closest("[data-play]");
   if (button) playGame(button.dataset.play);
 });
 $("#playerClose")?.addEventListener("click", closeGame);
-$("#playerModal")?.addEventListener("click", (e) => {
-  if (e.target === $("#playerModal")) closeGame();
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && $("#playerModal") && !$("#playerModal").hidden) {
-    closeGame();
-  }
+$("#playerModal")?.addEventListener("click", e => { if (e.target === $("#playerModal")) closeGame(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("#playerModal") && !$("#playerModal").hidden) closeGame();
 });
 
 applyLanguage(lang);
