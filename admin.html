@@ -13,10 +13,7 @@
       background: #101522;
       color: white;
     }
-    .container {
-      max-width: 850px;
-      margin: auto;
-    }
+    .container { max-width: 850px; margin: auto; }
     h1 { color: #70a5ff; }
     .panel {
       background: #1b2435;
@@ -35,14 +32,8 @@
       color: white;
       font-size: 15px;
     }
-    input[type="checkbox"] {
-      width: auto;
-      margin: 0 8px;
-    }
-    label {
-      display: block;
-      margin-top: 10px;
-    }
+    input[type="checkbox"] { width: auto; margin: 0 8px; }
+    label { display: block; margin-top: 10px; }
     button {
       padding: 11px 18px;
       border: 0;
@@ -53,10 +44,7 @@
       cursor: pointer;
       margin: 4px;
     }
-    button:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
+    button:disabled { opacity: .5; cursor: not-allowed; }
     .btn-delete { background: #d74747; }
     .btn-edit { background: #65758e; }
     .game-row {
@@ -67,19 +55,14 @@
       padding: 13px 0;
       border-bottom: 1px solid #34435c;
     }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-    }
-    .small {
-      color: #aebbd0;
-      font-size: 13px;
-    }
+    .actions { display: flex; flex-wrap: wrap; }
+    .small { color: #aebbd0; font-size: 13px; }
     .admin-status {
       padding: 12px;
       border-radius: 8px;
       margin-top: 12px;
       background: #26334a;
+      white-space: pre-wrap;
     }
     .admin-status.error { color: #ff8585; }
     .admin-status.ok { color: #83e5a3; }
@@ -95,22 +78,16 @@
     <h1>PLAYHUB</h1>
     <p>לוח ניהול המשחקים באתר</p>
 
-    <div id="globalStatus" class="admin-status">
-      יש להתחבר לחשבון GitHub.
-    </div>
+    <div id="globalStatus" class="admin-status">יש להתחבר לחשבון GitHub.</div>
 
     <section id="connectSection" class="panel">
       <h2>התחברות ל-GitHub</h2>
-
       <label for="owner">שם משתמש GitHub</label>
-      <input id="owner" placeholder="GitHub username">
-
+      <input id="owner" placeholder="appido666666-hub" value="appido666666-hub">
       <label for="repo">שם המאגר</label>
       <input id="repo" value="playhub">
-
       <label for="token">GitHub Token</label>
       <input id="token" type="password" placeholder="הדבק את הטוקן שלך">
-
       <button id="connectBtn" type="button">התחבר</button>
     </section>
 
@@ -121,9 +98,8 @@
         <button id="logoutBtn" type="button">התנתק</button>
       </div>
 
-      <div class="panel">
+      <div id="uploadSection" class="panel">
         <h2>העלאת משחק חדש</h2>
-
         <form id="uploadForm">
           <label for="title">שם המשחק</label>
           <input id="title" required placeholder="שם המשחק">
@@ -138,14 +114,17 @@
             <option value="מירוצים">מירוצים</option>
             <option value="חשיבה">חשיבה</option>
             <option value="הרפתקאות">הרפתקאות</option>
+            <option value="ארקייד">ארקייד</option>
             <option value="אחר">אחר</option>
           </select>
 
           <label for="gameZip">קובץ המשחק (ZIP)</label>
-          <input id="gameZip" type="file" accept=".zip" required>
+          <input id="gameZip" type="file" accept=".zip,application/zip" required>
+          <p class="small">חייב לכלול index.html. עד 50MB.</p>
 
           <label for="banner">תמונת באנר</label>
           <input id="banner" type="file" accept="image/png,image/jpeg,image/webp" required>
+          <p class="small">PNG / JPG / WEBP עד 5MB.</p>
 
           <label>
             <input id="featured" type="checkbox">
@@ -154,7 +133,6 @@
 
           <button id="uploadBtn" type="submit">העלה משחק</button>
         </form>
-
         <div id="status" class="admin-status"></div>
       </div>
 
@@ -165,7 +143,6 @@
 
       <div id="editSection" class="panel hidden">
         <h2>עריכת משחק</h2>
-
         <form id="editForm">
           <input id="editId" type="hidden">
 
@@ -182,15 +159,24 @@
             <option value="מירוצים">מירוצים</option>
             <option value="חשיבה">חשיבה</option>
             <option value="הרפתקאות">הרפתקאות</option>
+            <option value="ארקייד">ארקייד</option>
             <option value="אחר">אחר</option>
           </select>
+
+          <label for="editZip">קובץ משחק מעודכן (ZIP) – אופציונלי</label>
+          <input id="editZip" type="file" accept=".zip,application/zip">
+          <p class="small">אם תבחר ZIP – הקבצים יוחלפו אבל אותו ID ואותו קישור יישמרו.</p>
+
+          <label for="editBanner">החלפת באנר (אופציונלי)</label>
+          <input id="editBanner" type="file" accept="image/png,image/jpeg,image/webp">
+          <p class="small">השאר ריק אם לא רוצה להחליף.</p>
 
           <label>
             <input id="editFeatured" type="checkbox">
             משחק מומלץ
           </label>
 
-          <button type="submit">שמור שינויים</button>
+          <button id="saveEditBtn" type="submit">שמור שינויים</button>
           <button id="cancelEditBtn" type="button">ביטול</button>
         </form>
       </div>
