@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#101321">
-  <meta name="description" content="PLAYHUB — ספריית משחקי דפדפן. שחקו בחינם, בלי התקנות.">
+  <meta name="description" content="PLAYHUB — ספריית משחקי דפדפן מסודרת לפי קטגוריות. שחקו בחינם, בלי התקנות.">
   <title>PLAYHUB — עולם המשחקים שלך</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -14,28 +14,16 @@
     .top-actions{display:flex;align-items:center;gap:12px}
     .hero h1 i,.section-heading h2 i{font-style:normal}
     .player-head{gap:10px;display:flex;align-items:center;flex-wrap:wrap}
-    .player-open{
-      color:#fff;text-decoration:none;border:1px solid #ffffff30;border-radius:10px;
-      padding:7px 12px;font-size:13px;background:transparent;cursor:pointer;font:inherit
-    }
+    .player-open{color:#fff;text-decoration:none;border:1px solid #ffffff30;border-radius:10px;padding:7px 12px;font-size:13px;background:transparent;cursor:pointer;font:inherit}
     .player-open:hover{border-color:#9c7cff}
     .game-thumb{background-color:#2a2350}
     footer a{color:#c9c3ff;text-decoration:none}
     footer a:hover{color:#fff}
-
+    .filters{display:flex;flex-wrap:wrap;gap:8px}
     .lang-menu{position:relative}
-    .lang-btn{
-      display:flex;align-items:center;gap:7px;
-      background:#191d31;border:1px solid #343954;border-radius:12px;
-      padding:8px 12px;color:#fff;cursor:pointer;font:inherit
-    }
+    .lang-btn{display:flex;align-items:center;gap:7px;background:#191d31;border:1px solid #343954;border-radius:12px;padding:8px 12px;color:#fff;cursor:pointer;font:inherit}
     .lang-btn:hover{border-color:#9c7cff}
-    .lang-list{
-      position:absolute;top:45px;inset-inline-end:0;
-      min-width:140px;margin:0;padding:6px;
-      list-style:none;background:#171b2e;border:1px solid #3a4160;
-      border-radius:12px;box-shadow:0 12px 30px #0008;z-index:30
-    }
+    .lang-list{position:absolute;top:45px;inset-inline-end:0;min-width:140px;margin:0;padding:6px;list-style:none;background:#171b2e;border:1px solid #3a4160;border-radius:12px;box-shadow:0 12px 30px #0008;z-index:30}
     .lang-list li{padding:10px 12px;border-radius:8px;cursor:pointer;font-size:13px}
     .lang-list li:hover{background:#8d6dff30}
   </style>
@@ -72,11 +60,8 @@
       <div class="hero-copy">
         <div class="eyebrow"><span class="live-dot"></span> <span data-i18n="eyebrow">המקום שלך לשחק</span></div>
         <h1><i data-i18n="hero1">משחקים טובים.</i><br><span data-i18n="hero2">כיף בלי סוף.</span></h1>
-        <p data-i18n="heroDesc">כל המשחקים במקום אחד — נכנסים, בוחרים ומשחקים.</p>
-        <a class="primary-btn" href="#games">
-          <span data-i18n="heroCta">יאללה, למשחקים</span>
-          <span id="ctaArrow">←</span>
-        </a>
+        <p data-i18n="heroDesc">כל המשחקים במקום אחד — בלי התקנות, בלי הרשמה, פשוט בוחרים ומשחקים. אקשן, חשיבה, מרוצים ועוד, ישירות מהדפדפן.</p>
+        <a class="primary-btn" href="#games"><span data-i18n="heroCta">יאללה, למשחקים</span> <span id="ctaArrow">←</span></a>
         <div class="hero-stats">
           <div><strong id="gameCount">0</strong><small data-i18n="statGames">משחקים באתר</small></div>
           <i></i>
@@ -87,15 +72,8 @@
         <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
         <div class="float-card card-purple">✦</div><div class="float-card card-orange">★</div>
         <div class="console">
-          <div class="console-screen">
-            <span class="pixel-star">✦</span>
-            <span class="screen-word">PLAY<br>NOW</span>
-            <span class="screen-ball"></span>
-          </div>
-          <div class="console-controls">
-            <span class="cross">✚</span>
-            <span class="buttons"><b></b><b></b></span>
-          </div>
+          <div class="console-screen"><span class="pixel-star">✦</span><span class="screen-word">PLAY<br>NOW</span><span class="screen-ball"></span></div>
+          <div class="console-controls"><span class="cross">✚</span><span class="buttons"><b></b><b></b></span></div>
         </div>
         <div class="spark spark-one">✧</div><div class="spark spark-two">✦</div>
       </div>
@@ -115,19 +93,30 @@
           <span class="game-total" id="visibleCount">0</span>
         </div>
       </div>
+
       <div class="filters" id="filters">
         <button class="filter active" data-filter="all" data-i18n="filterAll">הכל</button>
         <button class="filter" data-filter="featured" data-i18n="filterFeatured">מומלצים ⭐</button>
-        <button class="filter" data-filter="new" data-i18n="filterNew">נוספו לאחרונה ✨</button>
+        <button class="filter" data-filter="new" data-i18n="filterNew">חדשים ✨</button>
+        <button class="filter" data-filter="אקשן">אקשן</button>
+        <button class="filter" data-filter="ארקייד">ארקייד</button>
+        <button class="filter" data-filter="יריות">יריות</button>
+        <button class="filter" data-filter="חשיבה">חשיבה</button>
+        <button class="filter" data-filter="פאזל">פאזל</button>
+        <button class="filter" data-filter="מרוצים">מרוצים</button>
+        <button class="filter" data-filter="ספורט">ספורט</button>
+        <button class="filter" data-filter="הרפתקאות">הרפתקאות</button>
+        <button class="filter" data-filter="אסטרטגיה">אסטרטגיה</button>
       </div>
+
       <div class="games-grid" id="gamesGrid"></div>
     </section>
 
     <section class="about" id="about">
       <div class="about-icon">⚡</div>
       <div>
-        <h2 data-i18n="aboutTitle">משחקים. קהילה. כיף.</h2>
-        <p data-i18n="aboutText">PLAYHUB הוא הבית למשחקי הדפדפן שלנו.</p>
+        <h2 data-i18n="aboutTitle">משחקים. סדר. כיף.</h2>
+        <p data-i18n="aboutText">PLAYHUB הוא ספריית משחקי דפדפן מסודרת לפי קטגוריות. כאן אפשר למצוא משחקי אקשן, ארקייד, חשיבה, מרוצים, ספורט והרפתקאות — ולשחק מיד, בלי להוריד כלום. האתר מתאים למחשב ולמובייל, ומתעדכן עם משחקים חדשים.</p>
       </div>
     </section>
   </main>
@@ -151,13 +140,9 @@
         <a class="player-open" id="playerOpen" target="_blank" rel="noopener" data-i18n="openNew">פתח בחלון חדש ↗</a>
         <button id="playerClose" class="player-open" data-i18n="close">סגירה ✕</button>
       </div>
-      <iframe
-        id="gameFrame"
-        title="game"
+      <iframe id="gameFrame" title="game"
         sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-modals allow-popups allow-downloads"
-        allow="fullscreen; autoplay; gamepad"
-        allowfullscreen
-      ></iframe>
+        allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe>
     </div>
   </div>
 
