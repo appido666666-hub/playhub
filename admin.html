@@ -13,8 +13,8 @@
       background: #101522;
       color: white;
     }
-    .container { max-width: 850px; margin: auto; }
-    h1 { color: #70a5ff; }
+    .container { max-width: 920px; margin: auto; }
+    h1 { color: #70a5ff; margin-bottom: 4px; }
     .panel {
       background: #1b2435;
       border: 1px solid #34435c;
@@ -47,6 +47,8 @@
     button:disabled { opacity: .5; cursor: not-allowed; }
     .btn-delete { background: #d74747; }
     .btn-edit { background: #65758e; }
+    .btn-reset { background: #c45c1a; }
+    .btn-secondary { background: #3a4a63; }
     .game-row {
       display: flex;
       justify-content: space-between;
@@ -67,9 +69,74 @@
     .admin-status.error { color: #ff8585; }
     .admin-status.ok { color: #83e5a3; }
     .hidden { display: none; }
-    @media (max-width: 600px) {
+
+    /* ===== סטטיסטיקות ===== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      background: #151d2c;
+      border: 1px solid #34435c;
+      border-radius: 12px;
+      padding: 18px 16px;
+      text-align: center;
+    }
+    .stat-card .num {
+      font-size: 28px;
+      font-weight: 800;
+      color: #70a5ff;
+      margin: 6px 0 2px;
+    }
+    .stat-card .label {
+      font-size: 13px;
+      color: #aebbd0;
+    }
+    .stat-card.hot .num { color: #ff9b3d; }
+    .stat-card.total .num { color: #83e5a3; }
+
+    .stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    .stats-table th,
+    .stats-table td {
+      padding: 11px 10px;
+      text-align: right;
+      border-bottom: 1px solid #2c384d;
+      font-size: 14px;
+    }
+    .stats-table th {
+      color: #aebbd0;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .stats-table tr:hover td {
+      background: #1e283a;
+    }
+    .rank-cell {
+      width: 42px;
+      font-weight: 800;
+      color: #ff9b3d;
+    }
+    .plays-cell {
+      font-weight: 700;
+      color: #83e5a3;
+    }
+    .note {
+      font-size: 12px;
+      color: #7d8ba3;
+      margin-top: 14px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 700px) {
       body { padding: 12px; }
       .game-row { align-items: flex-start; flex-direction: column; }
+      .stats-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -99,6 +166,50 @@
         <h2>ניהול משחקים</h2>
         <p id="repoInfo" class="small"></p>
         <button id="logoutBtn" type="button">התנתק</button>
+      </div>
+
+      <!-- ===== סטטיסטיקות ===== -->
+      <div class="panel" id="statsPanel">
+        <h2>📊 סטטיסטיקות משחקים</h2>
+
+        <div class="stats-grid">
+          <div class="stat-card total">
+            <div class="label">סך הכל פתיחות</div>
+            <div class="num" id="statTotalPlays">0</div>
+          </div>
+          <div class="stat-card hot">
+            <div class="label">המשחק הכי חם</div>
+            <div class="num" id="statTopGame" style="font-size:18px;line-height:1.3">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">משחקים עם פתיחות</div>
+            <div class="num" id="statActiveGames">0</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+          <button id="refreshStatsBtn" class="btn-secondary" type="button">רענן סטטיסטיקות</button>
+          <button id="resetStatsBtn" class="btn-reset" type="button">אפס את כל הסטטיסטיקות</button>
+        </div>
+
+        <table class="stats-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>שם המשחק</th>
+              <th>קטגוריה</th>
+              <th>פתיחות</th>
+            </tr>
+          </thead>
+          <tbody id="statsTableBody">
+            <tr><td colspan="4" class="small">טוען…</td></tr>
+          </tbody>
+        </table>
+
+        <p class="note">
+          הסטטיסטיקות מבוססות על localStorage של הדפדפן הנוכחי (כי האתר רץ על GitHub Pages בלי שרת).<br>
+          כל משתמש רואה את הנתונים שלו. בעתיד אפשר לחבר Firebase / Supabase לסטטיסטיקות גלובליות.
+        </p>
       </div>
 
       <div id="uploadSection" class="panel">
