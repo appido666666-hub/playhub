@@ -1,5 +1,4 @@
 // PLAYHUB (static version) — everything runs in the browser, no server needed.
-// The list of games comes from games.js, which update-games.bat creates for you.
 
 const $ = selector => document.querySelector(selector);
 const store = {
@@ -7,7 +6,6 @@ const store = {
   set(key, value) { try { localStorage.setItem(key, value); } catch {} }
 };
 
-// ---- Texts in 5 languages ----
 const TEXTS = {
   he: { navGames: "משחקים", navAbout: "על האתר", eyebrow: "המקום שלך לשחק", hero1: "משחקים טובים.", hero2: "כיף בלי סוף.", heroDesc: "כל המשחקים במקום אחד — נכנסים, בוחרים ומשחקים. עולם של חוויות חדשות מחכה לך.", heroCta: "יאללה, למשחקים", statGames: "משחקים באתר", statFun: "רגעים של כיף", sectionEyebrow: "הספרייה שלנו", sectionTitle: "בחרו משחק", sectionTitle2: "ותתחילו", search: "חיפוש משחק...", filterAll: "הכל", filterFeatured: "מומלצים ⭐", filterNew: "נוספו לאחרונה ✨", games: "משחקים", play: "שחק עכשיו", close: "סגירה ✕", openNew: "פתח בחלון חדש ↗", noGames: "המשחק הראשון עוד רגע כאן", noGamesDesc: "עוד לא נוספו משחקים לאתר.", noResults: "לא מצאנו משחק כזה", noResultsDesc: "נסו מילה אחרת או נקו את החיפוש.", aboutTitle: "משחקים. קהילה. כיף.", aboutText: "PLAYHUB הוא הבית למשחקי הדפדפן שלנו. מצאו משחק, חפשו לפי שם ותיהנו — בלי התקנות.", footer: "נבנה בשביל רגעים של כיף", featured: "מומלץ", other: "אחר", action: "אקשן", racing: "מרוצים", sports: "ספורט", puzzle: "חשיבה", adventure: "הרפתקאות", arcade: "ארקייד" },
   en: { navGames: "Games", navAbout: "About", eyebrow: "YOUR PLACE TO PLAY", hero1: "Great games.", hero2: "Endless fun.", heroDesc: "All the games in one place — jump in, pick one and play. A world of new experiences is waiting for you.", heroCta: "Let’s play", statGames: "games on the site", statFun: "moments of fun", sectionEyebrow: "OUR LIBRARY", sectionTitle: "Pick a game", sectionTitle2: "and start", search: "Search games...", filterAll: "All", filterFeatured: "Featured ⭐", filterNew: "Recently added ✨", games: "games", play: "Play now", close: "Close ✕", openNew: "Open in new tab ↗", noGames: "The first game is coming soon", noGamesDesc: "No games have been added yet.", noResults: "No games found", noResultsDesc: "Try another word or clear the search.", aboutTitle: "Games. Community. Fun.", aboutText: "PLAYHUB is home to our browser games. Find a game, search by name and enjoy — nothing to install.", footer: "Built for moments of fun", featured: "Featured", other: "Other", action: "Action", racing: "Racing", sports: "Sports", puzzle: "Puzzle", adventure: "Adventure", arcade: "Arcade" },
@@ -16,8 +14,10 @@ const TEXTS = {
   fr: { navGames: "Jeux", navAbout: "À propos", eyebrow: "VOTRE ESPACE DE JEU", hero1: "De super jeux.", hero2: "Du plaisir sans fin.", heroDesc: "Tous les jeux au même endroit : entrez, choisissez et jouez. Un monde de nouvelles expériences vous attend.", heroCta: "On joue !", statGames: "jeux sur le site", statFun: "moments de plaisir", sectionEyebrow: "NOTRE BIBLIOTHÈQUE", sectionTitle: "Choisissez un jeu", sectionTitle2: "et c’est parti", search: "Rechercher un jeu...", filterAll: "Tous", filterFeatured: "Sélection ⭐", filterNew: "Ajoutés récemment ✨", games: "jeux", play: "Jouer maintenant", close: "Fermer ✕", openNew: "Ouvrir dans un nouvel onglet ↗", noGames: "Le premier jeu arrive bientôt", noGamesDesc: "Aucun jeu n’a encore été ajouté.", noResults: "Aucun jeu trouvé", noResultsDesc: "Essayez un autre mot ou effacez la recherche.", aboutTitle: "Jeux. Communauté. Plaisir.", aboutText: "PLAYHUB est la maison de nos jeux de navigateur. Trouvez un jeu, cherchez par nom et amusez-vous, sans rien installer.", footer: "Conçu pour des moments de plaisir", featured: "Sélection", other: "Autre", action: "Action", racing: "Course", sports: "Sport", puzzle: "Réflexion", adventure: "Aventure", arcade: "Arcade" }
 };
 
-// Categories are written in Hebrew inside game.json; this maps them to the translated names above.
-const CATEGORY_KEYS = { "אחר": "other", "אקשן": "action", "מרוצים": "racing", "ספורט": "sports", "חשיבה": "puzzle", "הרפתקאות": "adventure", "ארקייד": "arcade" };
+const CATEGORY_KEYS = {
+  "אחר": "other", "אקשן": "action", "מרוצים": "racing", "מירוצים": "racing",
+  "ספורט": "sports", "חשיבה": "puzzle", "הרפתקאות": "adventure", "ארקייד": "arcade"
+};
 
 const games = Array.isArray(window.PLAYHUB_GAMES) ? window.PLAYHUB_GAMES : [];
 let filter = "all";
@@ -29,13 +29,7 @@ const categoryLabel = category => (CATEGORY_KEYS[category] ? t(CATEGORY_KEYS[cat
 const escapeHtml = text => String(text ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const safeCssUrl = url => String(url || "").replace(/[\\'"\n\r()]/g, "");
 
-const LANG_NAMES = {
-  he: "עברית",
-  en: "English",
-  ar: "العربية",
-  es: "Español",
-  fr: "Français"
-};
+const LANG_NAMES = { he: "עברית", en: "English", ar: "العربية", es: "Español", fr: "Français" };
 
 function updateLangButton() {
   const label = document.getElementById("langLabel");
@@ -50,24 +44,43 @@ function applyLanguage(newLang) {
   document.documentElement.dir = rtl ? "rtl" : "ltr";
   document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
-  $("#ctaArrow").textContent = rtl ? "←" : "→";
+  const arrow = $("#ctaArrow");
+  if (arrow) arrow.textContent = rtl ? "←" : "→";
   updateLangButton();
   render();
 }
 
 function render() {
-  const query = $("#search").value.trim().toLocaleLowerCase(lang);
+  const searchEl = $("#search");
+  const query = (searchEl ? searchEl.value : "").trim().toLocaleLowerCase(lang);
   let visible = games.filter(g => !query || `${g.title} ${g.description} ${categoryLabel(g.category)} ${g.category || ""}`.toLocaleLowerCase(lang).includes(query));
   if (filter === "featured") visible = visible.filter(g => g.featured);
   if (filter === "new") visible = visible.slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  $("#gameCount").textContent = games.length;
-  $("#visibleCount").textContent = `${visible.length} ${t("games")}`;
+  const gc = $("#gameCount");
+  if (gc) gc.textContent = games.length;
+  const vc = $("#visibleCount");
+  if (vc) vc.textContent = `${visible.length} ${t("games")}`;
   const grid = $("#gamesGrid");
+  if (!grid) return;
   if (!visible.length) {
     grid.innerHTML = `<div class="empty-state"><div class="empty-icon">🎮</div><h3>${escapeHtml(games.length ? t("noResults") : t("noGames"))}</h3><p>${escapeHtml(games.length ? t("noResultsDesc") : t("noGamesDesc"))}</p></div>`;
     return;
   }
   grid.innerHTML = visible.map(g => `<article class="game-card"><div class="game-thumb" style="background-image:linear-gradient(0deg,#10132144,transparent),url('${safeCssUrl(g.banner)}')"><span class="game-category">${escapeHtml(categoryLabel(g.category))}</span></div><div class="game-card-body"><h3>${escapeHtml(g.title)}</h3><p>${escapeHtml(g.description || "")}</p><div class="game-card-foot"><span class="new-label">${g.featured ? "⭐ " + escapeHtml(t("featured")) : ""}</span><button class="play-btn" data-play="${escapeHtml(g.id)}">${escapeHtml(t("play"))}</button></div></div></article>`).join("");
+}
+
+function enterFullscreen(el) {
+  if (!el) return Promise.reject();
+  if (el.requestFullscreen) return el.requestFullscreen();
+  if (el.webkitRequestFullscreen) return el.webkitRequestFullscreen();
+  if (el.msRequestFullscreen) return el.msRequestFullscreen();
+  return Promise.reject();
+}
+
+function exitFullscreen() {
+  if (document.exitFullscreen) return document.exitFullscreen();
+  if (document.webkitExitFullscreen) return document.webkitExitFullscreen();
+  return Promise.resolve();
 }
 
 function playGame(id) {
@@ -77,49 +90,71 @@ function playGame(id) {
   $("#playerOpen").href = game.url;
   $("#gameFrame").src = game.url;
   $("#playerModal").hidden = false;
+
+  setTimeout(() => {
+    const shell = document.querySelector(".player-shell");
+    enterFullscreen(shell).catch(() => {});
+  }, 250);
 }
 
 function closeGame() {
-  $("#gameFrame").src = "about:blank"; // stops the game (and its sound)
+  if (document.fullscreenElement) {
+    exitFullscreen().catch(() => {});
+  }
+  $("#gameFrame").src = "about:blank";
   $("#playerModal").hidden = true;
 }
 
-// ---- Language menu (click to open) ----
+// Language menu
 const langBtn = document.getElementById("langBtn");
 const langList = document.getElementById("langList");
-
 if (langBtn && langList) {
   langBtn.addEventListener("click", function (e) {
     e.stopPropagation();
     langList.hidden = !langList.hidden;
   });
-
   langList.addEventListener("click", function (e) {
     const item = e.target.closest("[data-lang]");
     if (!item) return;
     applyLanguage(item.dataset.lang);
     langList.hidden = true;
   });
-
   document.addEventListener("click", function () {
     langList.hidden = true;
   });
 }
 
-$("#search").addEventListener("input", render);
-$("#filters").addEventListener("click", e => {
+// Fullscreen button
+const fsBtn = document.getElementById("playerFullscreen");
+if (fsBtn) {
+  fsBtn.addEventListener("click", () => {
+    const shell = document.querySelector(".player-shell");
+    if (!document.fullscreenElement) {
+      enterFullscreen(shell).catch(() => {});
+    } else {
+      exitFullscreen().catch(() => {});
+    }
+  });
+}
+
+$("#search")?.addEventListener("input", render);
+$("#filters")?.addEventListener("click", e => {
   const button = e.target.closest("[data-filter]");
   if (!button) return;
   filter = button.dataset.filter;
   $("#filters").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === button));
   render();
 });
-$("#gamesGrid").addEventListener("click", e => {
+$("#gamesGrid")?.addEventListener("click", e => {
   const button = e.target.closest("[data-play]");
   if (button) playGame(button.dataset.play);
 });
-$("#playerClose").addEventListener("click", closeGame);
-$("#playerModal").addEventListener("click", e => { if (e.target === $("#playerModal")) closeGame(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#playerModal").hidden) closeGame(); });
+$("#playerClose")?.addEventListener("click", closeGame);
+$("#playerModal")?.addEventListener("click", e => {
+  if (e.target === $("#playerModal")) closeGame();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("#playerModal").hidden) closeGame();
+});
 
 applyLanguage(lang);
