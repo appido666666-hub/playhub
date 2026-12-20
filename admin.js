@@ -6,17 +6,20 @@ const API = "https://api.github.com";
 
 const headers = () => ({
   Authorization: `Bearer ${auth.token}`,
-  Accept: "application/vnd.github+json"
+  Accept: "application/vnd.github+json",
+  "X-GitHub-Api-Version": "2022-11-28"
 });
 
 const status = (msg, error = false) => {
   const el = $("#status");
+  if (!el) return;
   el.textContent = msg;
   el.className = "admin-status " + (error ? "error" : "ok");
 };
 
 const globalStatus = (msg, error = false) => {
   const el = $("#globalStatus");
+  if (!el) return;
   el.textContent = msg;
   el.className = "admin-status " + (error ? "error" : "ok");
 };
@@ -25,12 +28,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[c]));
 
-const safeId = (s) => String(s || "game")
-  .normalize("NFKD")
-  .toLowerCase()
-  .replace(/[^a-z0-9_-]+/g, "-")
-  .replace(/^-+|-+$/g, "")
-  .slice(0, 40) || "game";
+const safeId = (s) => String(s || "game").normalize("NFKD").toLowerCase()
+  .replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "game";
 
 function b64(bytes) {
   let out = "";
@@ -81,69 +80,87 @@ async function putFile(path, bytes, message) {
 
 async function readCatalog() {
   const file = await getFile("games.js");
-  if (!file) throw new Error("לא נמצא games.js במאגר. ודא שהעלית את כל קובצי PLAYHUB.");
+  if (!file) throw new Error("לא נמצא games.js במאגר.");
   const raw = atob(file.content.replace(/\s/g, ""));
   const decoded = new TextDecoder().decode(Uint8Array.from(raw, (c) => c.charCodeAt(0)));
   const match = decoded.match(/window\.PLAYHUB_GAMES\s*=\s*(\[[\s\S]*\])\s*;?/);
-  if (!match) throw new Error("לא הצלחתי לקרוא את games.js. אל תשנה את מבנה הקובץ.");
+  if (!match) throw new Error("לא הצלחתי לקרוא את רשימת המשחקים מ-games.js");
   return { games: JSON.parse(match[1]), sha: file.sha };
 }
 
 async function writeCatalog(games) {
-  await putFile(
-    "games.js",
-    new TextEncoder().encode("window.PLAYHUB_GAMES = " + JSON.stringify(games, null, 2) + ";\n"),
-    "Update PLAYHUB game catalog"
-  );
+  const content = `window.PLAYHUB_GAMES = ${JSON.stringify(games, null, 2)};\n`;
+  await putFile("games.js", new TextEncoder().encode(content), "Update PLAYHUB games catalog");
 }
 
 function findIndex(files) {
-  return files
-    .filter((x) => x.path.toLowerCase() === "index.html" || x.path.toLowerCase().endsWith("/index.html"))
-    .sort((a, b) => a.path.split("/").length - b.path.split("/").length)[0];
+  const exact = files.find((f) => f.path.toLowerCase() === "index.html");
+  if (exact) return exact;
+  return files.find((f) => f.path.toLowerCase().endsWith("/index.html"));
+}
+
+async function parseZip(zipFile) {
+  if (zipFile.size > 50 * 1024 * 1024) throw new Error("קובץ ה-ZIP גדול מ-50MB.");
+  const unzipped = unzipSync(new Uint8Array(await zipFile.arrayBuffer()));
+  const entries = Object.entries(unzipped).filter(([p, v]) => !p.endsWith("/") && v instanceof Uint8Array);
+  if (!entries.length || entries.length > 500) throw new Error("ה-ZIP חייב להכיל בין 1 ל-500 קבצים.");
+
+  let total = 0;
+  const files = [];
+  for (const [rawPath, data] of entries) {
+    const path = rawPath.replace(/\\/g, "/");
+    if (path.startsWith("/") || path.split("/").some((x) => !x || x === "." || x === "..")) {
+      throw new Error("נמצא נתיב לא בטוח בתוך ה-ZIP.");
+    }
+    total += data.length;
+    if (total > 80 * 1024 * 1024) throw new Error("המשחק גדול מדי לאחר חילוץ.");
+    files.push({ path, data });
+  }
+
+  const index = findIndex(files);
+  if (!index) throw new Error("לא נמצא index.html בתוך ה-ZIP.");
+
+  const prefix = index.path.toLowerCase() === "index.html" ? "" : index.path.slice(0, -"index.html".length);
+  const selected = prefix ? files.filter((f) => f.path.startsWith(prefix)) : files;
+  const indexPath = index.path.slice(prefix.length);
+  return { selected, prefix, indexPath };
 }
 
 async function loadGames() {
-  const { games } = await readCatalog();
-  const el = $("#gameList");
-  if (!games.length) {
-    el.textContent = "עדיין לא הועלו משחקים.";
-    return;
-  }
-  el.innerHTML = games.map((g) => `
-    <div class="game-row">
-      <span>
-        <strong>${esc(g.title)}</strong><br>
-        <span class="small">${esc(g.category || "אחר")}</span>
-      </span>
-      <div class="actions">
-        <button class="edit" data-edit="${esc(g.id)}">ערוך</button>
-        <button data-delete="${esc(g.id)}">הסר מהאתר</button>
+  const list = $("#gameList");
+  try {
+    const { games } = await readCatalog();
+    if (!games.length) {
+      list.innerHTML = "אין משחקים עדיין.";
+      return;
+    }
+    list.innerHTML = games.map((g) => `
+      <div class="game-row">
+        <div>
+          <strong>${esc(g.title)}</strong>
+          <span class="small"> — ${esc(g.category || "אחר")}${g.featured ? " ⭐" : ""}</span>
+        </div>
+        <div class="actions">
+          <button class="btn-edit" data-edit="${esc(g.id)}">ערוך</button>
+          <button class="btn-delete" data-delete="${esc(g.id)}">מחק</button>
+        </div>
       </div>
-    </div>
-  `).join("");
+    `).join("");
+  } catch (e) {
+    list.innerHTML = `<span style="color:#ff8585">${esc(e.message)}</span>`;
+  }
 }
 
 async function connect() {
   const owner = $("#owner").value.trim();
   const repo = $("#repo").value.trim();
   const token = $("#token").value.trim();
-  if (!owner || !repo || !token) throw new Error("מלא את שם המשתמש, שם המאגר והמפתח.");
-
+  if (!owner || !repo || !token) throw new Error("יש למלא Owner, Repository ו-Token.");
   auth = { owner, repo, token, branch: "main" };
-  const r = await gh(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`);
-  auth.branch = r.default_branch || "main";
-
-  if (r.private) throw new Error("המאגר מוגדר Private. כדי ש-GitHub Pages החינמי יציג את האתר, הגדר אותו Public.");
-  const perms = r.permissions || {};
-  if (perms.push === false) throw new Error("למפתח אין הרשאת כתיבה למאגר.");
-
-  await readCatalog();
+  await gh(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`);
   $("#connectSection").classList.add("hidden");
   $("#managerSection").classList.remove("hidden");
-  $("#editSection").classList.add("hidden");
-  $("#uploadSection").classList.remove("hidden");
-  $("#repoInfo").textContent = `מחובר למאגר ${owner}/${repo} (branch: ${auth.branch}). המפתח נשמר בזיכרון של הלשונית בלבד.`;
+  $("#repoInfo").textContent = `מחובר ל-${owner}/${repo} (branch: ${auth.branch}). המפתח נשמר בזיכרון של הלשונית בלבד.`;
   await loadGames();
   globalStatus("התחברת בהצלחה. אפשר להעלות ולערוך משחקים.");
 }
@@ -154,53 +171,27 @@ $("#connectBtn").addEventListener("click", async () => {
     await connect();
   } catch (e) {
     auth = null;
-    globalStatus(e.message, true);
+    globalStatus(e.message || "Failed to fetch", true);
   }
 });
 
-// ========== העלאת משחק חדש ==========
+// ---- העלאת משחק חדש ----
 $("#uploadForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = $("#uploadBtn");
   btn.disabled = true;
-
   try {
     const title = $("#title").value.trim();
     const zip = $("#gameZip").files[0];
     const banner = $("#banner").files[0];
-
     if (!title || !zip || !banner) throw new Error("חובה לבחור שם, ZIP ובאנר.");
-    if (zip.size > 15 * 1024 * 1024) throw new Error("קובץ ה-ZIP גדול מ-15MB.");
     if (!["image/png", "image/jpeg", "image/webp"].includes(banner.type) || banner.size > 5 * 1024 * 1024) {
       throw new Error("הבאנר חייב להיות PNG/JPG/WEBP עד 5MB.");
     }
 
     status("פותח ובודק את קובץ המשחק…");
-    const unzipped = unzipSync(new Uint8Array(await zip.arrayBuffer()));
-    const entries = Object.entries(unzipped).filter(([p, v]) => !p.endsWith("/") && v instanceof Uint8Array);
-    if (!entries.length || entries.length > 500) throw new Error("ה-ZIP חייב להכיל בין 1 ל-500 קבצים.");
-
-    let total = 0;
-    const files = [];
-    for (const [rawPath, data] of entries) {
-      const path = rawPath.replace(/\\/g, "/");
-      if (path.startsWith("/") || path.split("/").some((x) => !x || x === "." || x === "..")) {
-        throw new Error("נמצא נתיב לא בטוח בתוך ה-ZIP.");
-      }
-      total += data.length;
-      if (total > 60 * 1024 * 1024) throw new Error("המשחק גדול מ-60MB לאחר חילוץ.");
-      if (data.length > 90 * 1024 * 1024) throw new Error("קובץ בודד גדול מדי ל-GitHub.");
-      files.push({ path, data });
-    }
-
-    const index = findIndex(files);
-    if (!index) throw new Error("לא נמצא index.html בתוך ה-ZIP.");
-
-    const prefix = index.path.toLowerCase() === "index.html" ? "" : index.path.slice(0, -"index.html".length);
-    const selected = prefix ? files.filter((f) => f.path.startsWith(prefix)) : files;
-    const indexPath = index.path.slice(prefix.length);
+    const { selected, prefix, indexPath } = await parseZip(zip);
     const id = `${safeId(title)}-${crypto.randomUUID().slice(0, 8)}`;
-
     const { games } = await readCatalog();
     const bannerExt = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[banner.type];
     const bannerPath = `games/${id}/banner.${bannerExt}`;
@@ -218,9 +209,8 @@ $("#uploadForm").addEventListener("submit", async (e) => {
 
     for (let i = 0; i < selected.length; i++) {
       const f = selected[i];
-      const path = `games/${id}/${f.path}`;
       status(`מעלה קובץ ${i + 1} מתוך ${selected.length}: ${f.path}`);
-      await putFile(path, f.data, `Add ${title}: ${f.path}`);
+      await putFile(`games/${id}/${f.path}`, f.data, `Add ${title}: ${f.path}`);
     }
 
     status("מעלה באנר…");
@@ -240,111 +230,12 @@ $("#uploadForm").addEventListener("submit", async (e) => {
   }
 });
 
-// ========== עריכה ומחיקה ==========
-$("#gameList").addEventListener("click", async (e) => {
-  const editId = e.target?.dataset?.edit;
-  const deleteId = e.target?.dataset?.delete;
-
-  if (editId) {
-    try {
-      const { games } = await readCatalog();
-      const game = games.find((g) => g.id === editId);
-      if (!game) throw new Error("המשחק לא נמצא");
-
-      $("#editId").value = game.id;
-      $("#editTitle").value = game.title || "";
-      $("#editDescription").value = game.description || "";
-      $("#editCategory").value = game.category || "אחר";
-      $("#editFeatured").checked = !!game.featured;
-      $("#editBanner").value = "";
-
-      $("#uploadSection").classList.add("hidden");
-      $("#editSection").classList.remove("hidden");
-      status("");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (err) {
-      status(err.message, true);
-    }
-    return;
-  }
-
-  if (deleteId) {
-    if (!confirm("למחוק את המשחק ואת כל הקבצים שלו ממאגר GitHub?")) return;
-    const button = e.target;
-    button.disabled = true;
-    try {
-      const { games } = await readCatalog();
-      await deleteGameFiles(deleteId);
-      await writeCatalog(games.filter((g) => g.id !== deleteId));
-      status("המשחק וכל הקבצים שלו נמחקו מהאתר ומהמאגר.");
-      await loadGames();
-    } catch (err) {
-      status(err.message, true);
-    } finally {
-      button.disabled = false;
-    }
-  }
-});
-
-$("#cancelEditBtn").addEventListener("click", () => {
-  $("#editSection").classList.add("hidden");
-  $("#uploadSection").classList.remove("hidden");
-  status("");
-});
-
-$("#editForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const btn = $("#saveEditBtn");
-  btn.disabled = true;
-
-  try {
-    const id = $("#editId").value;
-    const title = $("#editTitle").value.trim();
-    if (!title) throw new Error("שם המשחק חובה");
-
-    const { games } = await readCatalog();
-    const gameIndex = games.findIndex((g) => g.id === id);
-    if (gameIndex === -1) throw new Error("המשחק לא נמצא בקטלוג");
-
-    const game = games[gameIndex];
-    game.title = title;
-    game.description = $("#editDescription").value.trim().slice(0, 180);
-    game.category = $("#editCategory").value;
-    game.featured = $("#editFeatured").checked;
-
-    const newBanner = $("#editBanner").files[0];
-    if (newBanner) {
-      if (!["image/png", "image/jpeg", "image/webp"].includes(newBanner.type) || newBanner.size > 5 * 1024 * 1024) {
-        throw new Error("הבאנר חייב להיות PNG/JPG/WEBP עד 5MB.");
-      }
-      const bannerExt = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[newBanner.type];
-      const bannerPath = `games/${id}/banner.${bannerExt}`;
-      status("מעלה באנר חדש…");
-      await putFile(bannerPath, new Uint8Array(await newBanner.arrayBuffer()), `Update banner for ${title}`);
-      game.banner = bannerPath;
-    }
-
-    status("שומר שינויים…");
-    games[gameIndex] = game;
-    await writeCatalog(games);
-
-    status("השינויים נשמרו בהצלחה!");
-    $("#editSection").classList.add("hidden");
-    $("#uploadSection").classList.remove("hidden");
-    await loadGames();
-  } catch (err) {
-    status(err.message || "השמירה נכשלה.", true);
-  } finally {
-    btn.disabled = false;
-  }
-});
-
 async function deleteGameFiles(id) {
   const ref = await gh(repoPath(`git/ref/heads/${encodeURIComponent(auth.branch)}`));
   const commit = await gh(repoPath(`git/commits/${ref.object.sha}`));
   const tree = await gh(repoPath(`git/trees/${commit.tree.sha}?recursive=1`));
   if (tree.truncated) {
-    throw new Error("מאגר הקבצים גדול מדי למחיקה אוטומטית. אפשר להסיר את המשחק מהקטלוג ולמחוק את התיקייה ידנית ב-GitHub.");
+    throw new Error("מאגר הקבצים גדול מדי למחיקה אוטומטית.");
   }
   const prefix = `games/${id}/`;
   const remove = tree.tree.filter((x) => x.path.startsWith(prefix));
@@ -375,6 +266,127 @@ async function deleteGameFiles(id) {
     body: JSON.stringify({ sha: newCommit.sha })
   });
 }
+
+// ---- עריכה + מחיקה ----
+$("#gameList").addEventListener("click", async (e) => {
+  const editId = e.target?.dataset?.edit;
+  const deleteId = e.target?.dataset?.delete;
+
+  if (editId) {
+    try {
+      const { games } = await readCatalog();
+      const game = games.find((g) => g.id === editId);
+      if (!game) throw new Error("המשחק לא נמצא");
+
+      $("#editId").value = game.id;
+      $("#editTitle").value = game.title || "";
+      $("#editDescription").value = game.description || "";
+      $("#editCategory").value = game.category || "אחר";
+      $("#editFeatured").checked = !!game.featured;
+      if ($("#editZip")) $("#editZip").value = "";
+      if ($("#editBanner")) $("#editBanner").value = "";
+
+      $("#uploadSection").classList.add("hidden");
+      $("#editSection").classList.remove("hidden");
+      status("");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      status(err.message, true);
+    }
+    return;
+  }
+
+  if (deleteId) {
+    if (!confirm("למחוק את המשחק ואת כל הקבצים שלו ממאגר GitHub?")) return;
+    const button = e.target;
+    button.disabled = true;
+    try {
+      const { games } = await readCatalog();
+      await deleteGameFiles(deleteId);
+      await writeCatalog(games.filter((g) => g.id !== deleteId));
+      status("המשחק וכל הקבצים שלו נמחקו.");
+      $("#editSection").classList.add("hidden");
+      $("#uploadSection").classList.remove("hidden");
+      await loadGames();
+    } catch (err) {
+      status(err.message, true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+});
+
+$("#cancelEditBtn").addEventListener("click", () => {
+  $("#editSection").classList.add("hidden");
+  $("#uploadSection").classList.remove("hidden");
+});
+
+$("#editForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("#saveEditBtn");
+  btn.disabled = true;
+
+  try {
+    const id = $("#editId").value;
+    const title = $("#editTitle").value.trim();
+    if (!title) throw new Error("שם המשחק חובה");
+
+    const { games } = await readCatalog();
+    const gameIndex = games.findIndex((g) => g.id === id);
+    if (gameIndex === -1) throw new Error("המשחק לא נמצא בקטלוג");
+
+    const game = { ...games[gameIndex] };
+    game.title = title;
+    game.description = $("#editDescription").value.trim().slice(0, 180);
+    game.category = $("#editCategory").value;
+    game.featured = $("#editFeatured").checked;
+
+    // החלפת ZIP – שומר על אותו ID
+    const newZip = $("#editZip")?.files?.[0];
+    if (newZip) {
+      status("פותח את ה-ZIP החדש…");
+      const { selected, prefix, indexPath } = await parseZip(newZip);
+
+      status("מוחק קבצי משחק ישנים…");
+      await deleteGameFiles(id);
+
+      for (let i = 0; i < selected.length; i++) {
+        const f = selected[i];
+        status(`מעלה קובץ ${i + 1} מתוך ${selected.length}: ${f.path}`);
+        await putFile(`games/${id}/${f.path}`, f.data, `Update ${title}: ${f.path}`);
+      }
+      game.url = `games/${id}/${prefix}${indexPath}`;
+    }
+
+    // החלפת באנר
+    const newBanner = $("#editBanner")?.files?.[0];
+    if (newBanner) {
+      if (!["image/png", "image/jpeg", "image/webp"].includes(newBanner.type) || newBanner.size > 5 * 1024 * 1024) {
+        throw new Error("הבאנר חייב להיות PNG/JPG/WEBP עד 5MB.");
+      }
+      const bannerExt = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[newBanner.type];
+      const bannerPath = `games/${id}/banner.${bannerExt}`;
+      status("מעלה באנר חדש…");
+      await putFile(bannerPath, new Uint8Array(await newBanner.arrayBuffer()), `Update banner for ${title}`);
+      game.banner = bannerPath;
+    }
+
+    status("שומר שינויים…");
+    games[gameIndex] = game;
+    await writeCatalog(games);
+
+    status("השינויים נשמרו בהצלחה!");
+    $("#editSection").classList.add("hidden");
+    $("#uploadSection").classList.remove("hidden");
+    if ($("#editZip")) $("#editZip").value = "";
+    if ($("#editBanner")) $("#editBanner").value = "";
+    await loadGames();
+  } catch (err) {
+    status(err.message || "השמירה נכשלה.", true);
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 $("#logoutBtn").addEventListener("click", () => {
   auth = null;
