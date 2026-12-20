@@ -14,7 +14,10 @@
     .top-actions{display:flex;align-items:center;gap:12px}
     .hero h1 i,.section-heading h2 i{font-style:normal}
     .player-head{gap:10px;display:flex;align-items:center;flex-wrap:wrap}
-    .player-open{color:#fff;text-decoration:none;border:1px solid #ffffff30;border-radius:10px;padding:7px 12px;font-size:13px;background:transparent;cursor:pointer;font:inherit}
+    .player-open{
+      color:#fff;text-decoration:none;border:1px solid #ffffff30;border-radius:10px;
+      padding:7px 12px;font-size:13px;background:transparent;cursor:pointer;font:inherit
+    }
     .player-open:hover{border-color:#9c7cff}
     .game-thumb{background-color:#2a2350}
 
@@ -37,6 +40,7 @@
 </head>
 <body>
   <div class="ambient-wrap"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div></div>
+
   <header class="topbar">
     <a class="brand" href="./"><span class="brand-mark">▶</span><span>PLAY<span class="brand-accent">HUB</span></span></a>
     <nav>
@@ -67,7 +71,10 @@
         <div class="eyebrow"><span class="live-dot"></span> <span data-i18n="eyebrow">המקום שלך לשחק</span></div>
         <h1><i data-i18n="hero1">משחקים טובים.</i><br><span data-i18n="hero2">כיף בלי סוף.</span></h1>
         <p data-i18n="heroDesc">כל המשחקים במקום אחד — נכנסים, בוחרים ומשחקים.</p>
-        <a class="primary-btn" href="#games"><span data-i18n="heroCta">יאללה, למשחקים</span> <span id="ctaArrow">←</span></a>
+        <a class="primary-btn" href="#games">
+          <span data-i18n="heroCta">יאללה, למשחקים</span>
+          <span id="ctaArrow">←</span>
+        </a>
         <div class="hero-stats">
           <div><strong id="gameCount">0</strong><small data-i18n="statGames">משחקים באתר</small></div>
           <i></i>
@@ -83,7 +90,10 @@
             <span class="screen-word">PLAY<br>NOW</span>
             <span class="screen-ball"></span>
           </div>
-          <div class="console-controls"><span class="cross">✚</span><span class="buttons"><b></b><b></b></span></div>
+          <div class="console-controls">
+            <span class="cross">✚</span>
+            <span class="buttons"><b></b><b></b></span>
+          </div>
         </div>
         <div class="spark spark-one">✧</div><div class="spark spark-two">✦</div>
       </div>
@@ -106,7 +116,7 @@
       <div class="filters" id="filters">
         <button class="filter active" data-filter="all" data-i18n="filterAll">הכל</button>
         <button class="filter" data-filter="featured" data-i18n="filterFeatured">מומלצים ⭐</button>
-        <button class="filter" data-filter="new" data-filter="new" data-i18n="filterNew">נוספו לאחרונה ✨</button>
+        <button class="filter" data-filter="new" data-i18n="filterNew">נוספו לאחרונה ✨</button>
       </div>
       <div class="games-grid" id="gamesGrid"></div>
     </section>
@@ -132,12 +142,15 @@
         <strong id="playerTitle">משחק</strong>
         <button type="button" id="playerFullscreen" class="player-open">מסך מלא ⛶</button>
         <a class="player-open" id="playerOpen" target="_blank" rel="noopener" data-i18n="openNew">פתח בחלון חדש ↗</a>
-        <button id="playerClose" data-i18n="close">סגירה ✕</button>
+        <button id="playerClose" class="player-open" data-i18n="close">סגירה ✕</button>
       </div>
-      <iframe id="gameFrame" title="game"
+      <iframe
+        id="gameFrame"
+        title="game"
         sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-modals allow-popups allow-downloads"
         allow="fullscreen; autoplay; gamepad"
-        allowfullscreen></iframe>
+        allowfullscreen
+      ></iframe>
     </div>
   </div>
 
