@@ -3,6 +3,7 @@ import { unzipSync } from "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser
 const $ = (s) => document.querySelector(s);
 let auth = null;
 const API = "https://api.github.com";
+const PLAYS_KEY = "playhub-plays";
 
 const headers = () => ({
   Authorization: `Bearer ${auth.token}`,
@@ -126,10 +127,51 @@ async function parseZip(zipFile) {
   return { selected, prefix, indexPath };
 }
 
+/* ===== סטטיסטיקות ===== */
+function getPlays() {
+  try {
+    return JSON.parse(localStorage.getItem(PLAYS_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+function renderStats(games) {
+  const plays = getPlays();
+  const ranked = games
+    .map(g => ({ ...g, playCount: plays[g.id] || 0 }))
+    .sort((a, b) => b.playCount - a.playCount);
+
+  const totalPlays = ranked.reduce((sum, g) => sum + g.playCount, 0);
+  const activeGames = ranked.filter(g => g.playCount > 0).length;
+  const topGame = ranked[0]?.playCount > 0 ? ranked[0].title : "—";
+
+  $("#statTotalPlays").textContent = totalPlays;
+  $("#statTopGame").textContent = topGame;
+  $("#statActiveGames").textContent = activeGames;
+
+  const tbody = $("#statsTableBody");
+  if (!ranked.length) {
+    tbody.innerHTML = `<tr><td colspan="4" class="small">אין משחקים</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = ranked.map((g, i) => `
+    <tr>
+      <td class="rank-cell">${i + 1}</td>
+      <td><strong>${esc(g.title)}</strong>${g.featured ? " ⭐" : ""}</td>
+      <td class="small">${esc(g.category || "אחר")}</td>
+      <td class="plays-cell">${g.playCount}</td>
+    </tr>
+  `).join("");
+}
+
 async function loadGames() {
   const list = $("#gameList");
   try {
     const { games } = await readCatalog();
+    renderStats(games);
+
     if (!games.length) {
       list.innerHTML = "אין משחקים עדיין.";
       return;
@@ -175,7 +217,25 @@ $("#connectBtn").addEventListener("click", async () => {
   }
 });
 
-// ---- העלאת משחק חדש ----
+/* רענון + איפוס סטטיסטיקות */
+$("#refreshStatsBtn")?.addEventListener("click", async () => {
+  try {
+    const { games } = await readCatalog();
+    renderStats(games);
+    status("הסטטיסטיקות עודכנו.");
+  } catch (e) {
+    status(e.message, true);
+  }
+});
+
+$("#resetStatsBtn")?.addEventListener("click", () => {
+  if (!confirm("לאפס את כל הסטטיסטיקות של הפתיחות בדפדפן הזה?")) return;
+  localStorage.removeItem(PLAYS_KEY);
+  loadGames();
+  status("כל הסטטיסטיקות אופסו.");
+});
+
+/* ---- העלאת משחק חדש ---- */
 $("#uploadForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = $("#uploadBtn");
@@ -267,7 +327,7 @@ async function deleteGameFiles(id) {
   });
 }
 
-// ---- עריכה + מחיקה ----
+/* ---- עריכה + מחיקה ---- */
 $("#gameList").addEventListener("click", async (e) => {
   const editId = e.target?.dataset?.edit;
   const deleteId = e.target?.dataset?.delete;
@@ -341,7 +401,6 @@ $("#editForm").addEventListener("submit", async (e) => {
     game.category = $("#editCategory").value;
     game.featured = $("#editFeatured").checked;
 
-    // החלפת ZIP – שומר על אותו ID
     const newZip = $("#editZip")?.files?.[0];
     if (newZip) {
       status("פותח את ה-ZIP החדש…");
@@ -358,7 +417,6 @@ $("#editForm").addEventListener("submit", async (e) => {
       game.url = `games/${id}/${prefix}${indexPath}`;
     }
 
-    // החלפת באנר
     const newBanner = $("#editBanner")?.files?.[0];
     if (newBanner) {
       if (!["image/png", "image/jpeg", "image/webp"].includes(newBanner.type) || newBanner.size > 5 * 1024 * 1024) {
