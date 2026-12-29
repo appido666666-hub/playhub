@@ -4,6 +4,27 @@ const store = {
   set(key, value) { try { localStorage.setItem(key, value); } catch {} }
 };
 
+const PLAYS_KEY = "playhub-plays";
+
+function getPlays() {
+  try {
+    return JSON.parse(store.get(PLAYS_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+function incrementPlay(id) {
+  const plays = getPlays();
+  plays[id] = (Number(plays[id]) || 0) + 1;
+  store.set(PLAYS_KEY, JSON.stringify(plays));
+  return plays[id];
+}
+
+function getPlayCount(id) {
+  return getPlays()[id] || 0;
+}
+
 const TEXTS = {
   he: {
     navGames: "משחקים", navAbout: "על האתר", eyebrow: "המקום שלך לשחק",
@@ -19,7 +40,12 @@ const TEXTS = {
     aboutText: "PLAYHUB הוא ספריית משחקי דפדפן מסודרת לפי קטגוריות. כאן אפשר למצוא משחקי אקשן, ארקייד, חשיבה, מרוצים, ספורט והרפתקאות — ולשחק מיד, בלי להוריד כלום. האתר מתאים למחשב ולמובייל, ומתעדכן עם משחקים חדשים.",
     footer: "נבנה בשביל רגעים של כיף", featured: "מומלץ",
     other: "אחר", action: "אקשן", racing: "מרוצים", sports: "ספורט",
-    puzzle: "חשיבה", adventure: "הרפתקאות", arcade: "ארקייד", shooter: "יריות", strategy: "אסטרטגיה"
+    puzzle: "חשיבה", adventure: "הרפתקאות", arcade: "ארקייד", shooter: "יריות", strategy: "אסטרטגיה",
+    hotEyebrow: "הכי פופולריים עכשיו",
+    hotTitle: "משחקים חמים",
+    hotSubtitle: "המשחקים שנפתחו הכי הרבה פעמים",
+    openedTimes: "נפתח",
+    times: "פעמים"
   },
   en: {
     navGames: "Games", navAbout: "About", eyebrow: "YOUR PLACE TO PLAY",
@@ -35,7 +61,12 @@ const TEXTS = {
     aboutText: "PLAYHUB is a browser-game library organized by category. Find action, arcade, puzzle, racing, sports and adventure games — and play instantly, with nothing to download. Works on desktop and mobile, and grows with new games.",
     footer: "Built for moments of fun", featured: "Featured",
     other: "Other", action: "Action", racing: "Racing", sports: "Sports",
-    puzzle: "Puzzle", adventure: "Adventure", arcade: "Arcade", shooter: "Shooter", strategy: "Strategy"
+    puzzle: "Puzzle", adventure: "Adventure", arcade: "Arcade", shooter: "Shooter", strategy: "Strategy",
+    hotEyebrow: "Most popular right now",
+    hotTitle: "Hot Games",
+    hotSubtitle: "The most played games",
+    openedTimes: "Opened",
+    times: "times"
   },
   ar: {
     navGames: "الألعاب", navAbout: "عن الموقع", eyebrow: "مكانك للّعب",
@@ -51,7 +82,12 @@ const TEXTS = {
     aboutText: "PLAYHUB مكتبة ألعاب متصفح مرتبة حسب الفئات. ابحث عن أكشن وأركيد وألغاز وسباقات ورياضة ومغامرات — والعب فورًا بدون تحميل. يعمل على الكمبيوتر والجوال ويتحدث بألعاب جديدة.",
     footer: "صُمّم للحظات المتعة", featured: "مميزة",
     other: "أخرى", action: "أكشن", racing: "سباقات", sports: "رياضة",
-    puzzle: "ألغاز", adventure: "مغامرات", arcade: "أركيد", shooter: " إطلاق نار", strategy: "استراتيجية"
+    puzzle: "ألغاز", adventure: "مغامرات", arcade: "أركيد", shooter: " إطلاق نار", strategy: "استراتيجية",
+    hotEyebrow: "الأكثر شعبية الآن",
+    hotTitle: "ألعاب ساخنة",
+    hotSubtitle: "الألعاب الأكثر فتحًا",
+    openedTimes: "فُتح",
+    times: "مرات"
   },
   es: {
     navGames: "Juegos", navAbout: "Acerca de", eyebrow: "TU LUGAR PARA JUGAR",
@@ -67,7 +103,12 @@ const TEXTS = {
     aboutText: "PLAYHUB es una biblioteca de juegos de navegador organizada por categorías. Encuentra acción, arcade, puzzles, carreras, deportes y aventura, y juega al instante sin descargar nada. Funciona en PC y móvil, y crece con juegos nuevos.",
     footer: "Hecho para momentos de diversión", featured: "Destacado",
     other: "Otro", action: "Acción", racing: "Carreras", sports: "Deportes",
-    puzzle: "Puzles", adventure: "Aventura", arcade: "Arcade", shooter: "Disparos", strategy: "Estrategia"
+    puzzle: "Puzles", adventure: "Aventura", arcade: "Arcade", shooter: "Disparos", strategy: "Estrategia",
+    hotEyebrow: "Más populares ahora",
+    hotTitle: "Juegos populares",
+    hotSubtitle: "Los juegos más abiertos",
+    openedTimes: "Abierto",
+    times: "veces"
   },
   fr: {
     navGames: "Jeux", navAbout: "À propos", eyebrow: "VOTRE ESPACE DE JEU",
@@ -83,7 +124,12 @@ const TEXTS = {
     aboutText: "PLAYHUB est une bibliothèque de jeux navigateur classée par catégories. Trouvez action, arcade, puzzles, courses, sport et aventure — et jouez tout de suite, sans rien télécharger. Compatible PC et mobile, avec de nouveaux jeux au fil du temps.",
     footer: "Conçu pour des moments de plaisir", featured: "Sélection",
     other: "Autre", action: "Action", racing: "Course", sports: "Sport",
-    puzzle: "Réflexion", adventure: "Aventure", arcade: "Arcade", shooter: "Tir", strategy: "Stratégie"
+    puzzle: "Réflexion", adventure: "Aventure", arcade: "Arcade", shooter: "Tir", strategy: "Stratégie",
+    hotEyebrow: "Les plus populaires",
+    hotTitle: "Jeux populaires",
+    hotSubtitle: "Les jeux les plus ouverts",
+    openedTimes: "Ouvert",
+    times: "fois"
   }
 };
 
@@ -134,6 +180,57 @@ function applyLanguage(newLang) {
   render();
 }
 
+function renderHot() {
+  const hotSection = $("#hotGames");
+  const hotGrid = $("#hotGrid");
+  if (!hotSection || !hotGrid) return;
+
+  const plays = getPlays();
+
+  let hotList = games
+    .map(g => ({ ...g, playCount: plays[g.id] || 0 }))
+    .filter(g => g.playCount > 0)
+    .sort((a, b) => b.playCount - a.playCount)
+    .slice(0, 6);
+
+  if (hotList.length < 3) {
+    const featured = games.filter(g => g.featured);
+    hotList = featured.length >= 3
+      ? featured.slice(0, 6)
+      : [...featured, ...games.filter(g => !g.featured)].slice(0, 6);
+  }
+
+  if (!hotList.length) {
+    hotSection.hidden = true;
+    return;
+  }
+
+  hotSection.hidden = false;
+
+  hotGrid.innerHTML = hotList.map((g, index) => {
+    const count = plays[g.id] || 0;
+    return `
+      <article class="game-card hot-card" style="animation-delay:${index * 70}ms">
+        <div class="game-thumb" style="background-image:linear-gradient(0deg,#10132166,transparent),url('${safeCssUrl(g.banner)}')">
+          <span class="rank-badge">#${index + 1}</span>
+          ${count > 0 ? `<span class="hot-badge">🔥 ${count}</span>` : ""}
+          <span class="game-category">${escapeHtml(categoryLabel(g.category))}</span>
+        </div>
+        <div class="game-card-body">
+          <h3>${escapeHtml(g.title)}</h3>
+          <p>${escapeHtml(g.description || "")}</p>
+          <div class="game-card-foot">
+            <span class="play-count">
+              ${count > 0 ? `${t("openedTimes")} ${count} ${t("times")}` : ""}
+            </span>
+            <button class="play-btn" data-play="${escapeHtml(g.id)}">${escapeHtml(t("play"))}</button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
 function render() {
   const searchEl = $("#search");
   const query = (searchEl ? searchEl.value : "").trim().toLocaleLowerCase(lang);
@@ -162,10 +259,14 @@ function render() {
   if (vc) vc.textContent = `${visible.length} ${t("games")}`;
 
   const grid = $("#gamesGrid");
-  if (!grid) return;
+  if (!grid) {
+    renderHot();
+    return;
+  }
 
   if (!visible.length) {
     grid.innerHTML = `<div class="empty-state"><div class="empty-icon">🎮</div><h3>${escapeHtml(games.length ? t("noResults") : t("noGames"))}</h3><p>${escapeHtml(games.length ? t("noResultsDesc") : t("noGamesDesc"))}</p></div>`;
+    renderHot();
     return;
   }
 
@@ -184,6 +285,8 @@ function render() {
       </div>
     </article>
   `).join("");
+
+  renderHot();
 }
 
 function enterFullscreen(el) {
@@ -207,6 +310,9 @@ function updateFullscreenButton() {
 function playGame(id) {
   const game = games.find(g => g.id === id);
   if (!game) return;
+
+  incrementPlay(id);
+
   $("#playerTitle").textContent = game.title;
   $("#playerOpen").href = game.url;
   $("#gameFrame").src = game.url;
@@ -216,6 +322,8 @@ function playGame(id) {
     const shell = document.querySelector(".player-shell");
     enterFullscreen(shell).then(updateFullscreenButton).catch(() => {});
   }, 300);
+
+  renderHot();
 }
 
 function closeGame() {
@@ -261,6 +369,10 @@ $("#filters")?.addEventListener("click", e => {
   render();
 });
 $("#gamesGrid")?.addEventListener("click", e => {
+  const button = e.target.closest("[data-play]");
+  if (button) playGame(button.dataset.play);
+});
+$("#hotGrid")?.addEventListener("click", e => {
   const button = e.target.closest("[data-play]");
   if (button) playGame(button.dataset.play);
 });
