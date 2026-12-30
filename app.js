@@ -213,16 +213,14 @@ function renderHot() {
       <article class="game-card hot-card" style="animation-delay:${index * 70}ms">
         <div class="game-thumb" style="background-image:linear-gradient(0deg,#10132166,transparent),url('${safeCssUrl(g.banner)}')">
           <span class="rank-badge">#${index + 1}</span>
-          ${count > 0 ? `<span class="hot-badge">🔥 ${count}</span>` : ""}
+          ${count > 0 ? `<span class="hot-badge">${count}</span>` : ""}
           <span class="game-category">${escapeHtml(categoryLabel(g.category))}</span>
         </div>
         <div class="game-card-body">
           <h3>${escapeHtml(g.title)}</h3>
           <p>${escapeHtml(g.description || "")}</p>
           <div class="game-card-foot">
-            <span class="play-count">
-              ${count > 0 ? `${t("openedTimes")} ${count} ${t("times")}` : ""}
-            </span>
+            ${count > 0 ? `<span class="play-count">${t("openedTimes")} ${count} ${t("times")}</span>` : "<span></span>"}
             <button class="play-btn" data-play="${escapeHtml(g.id)}">${escapeHtml(t("play"))}</button>
           </div>
         </div>
@@ -270,21 +268,25 @@ function render() {
     return;
   }
 
-  grid.innerHTML = visible.map(g => `
-    <article class="game-card">
-      <div class="game-thumb" style="background-image:linear-gradient(0deg,#10132144,transparent),url('${safeCssUrl(g.banner)}')">
-        <span class="game-category">${escapeHtml(categoryLabel(g.category))}</span>
-      </div>
-      <div class="game-card-body">
-        <h3>${escapeHtml(g.title)}</h3>
-        <p>${escapeHtml(g.description || "")}</p>
-        <div class="game-card-foot">
-          <span class="new-label">${g.featured ? "⭐ " + escapeHtml(t("featured")) : ""}</span>
-          <button class="play-btn" data-play="${escapeHtml(g.id)}">${escapeHtml(t("play"))}</button>
+  grid.innerHTML = visible.map(g => {
+    const count = getPlayCount(g.id);
+    return `
+      <article class="game-card">
+        <div class="game-thumb" style="background-image:linear-gradient(0deg,#10132144,transparent),url('${safeCssUrl(g.banner)}')">
+          ${count > 0 ? `<span class="play-count-badge">${count}</span>` : ""}
+          <span class="game-category">${escapeHtml(categoryLabel(g.category))}</span>
         </div>
-      </div>
-    </article>
-  `).join("");
+        <div class="game-card-body">
+          <h3>${escapeHtml(g.title)}</h3>
+          <p>${escapeHtml(g.description || "")}</p>
+          <div class="game-card-foot">
+            <span class="new-label">${g.featured ? "⭐ " + escapeHtml(t("featured")) : ""}</span>
+            <button class="play-btn" data-play="${escapeHtml(g.id)}">${escapeHtml(t("play"))}</button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
 
   renderHot();
 }
