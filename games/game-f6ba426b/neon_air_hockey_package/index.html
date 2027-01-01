@@ -1,0 +1,3260 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>הוקי אוויר ניאון - גרסה מלאה ומתוקנת</title>
+  <!-- Poki SDK -->
+  <script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    body {
+      background-color: #060811;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(0, 243, 255, 0.09) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(255, 0, 127, 0.09) 0%, transparent 45%);
+    }
+
+    #top-bar {
+      width: 98vw;
+      max-width: 1400px;
+      min-height: 50px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 12px;
+      margin-bottom: 6px;
+      background: rgba(14, 20, 38, 0.92);
+      border: 1px solid rgba(0, 243, 255, 0.35);
+      border-radius: 12px;
+      box-shadow: 0 0 18px rgba(0, 243, 255, 0.16);
+      z-index: 10;
+      gap: 6px;
+    }
+
+    .score-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.05rem;
+      font-weight: bold;
+    }
+
+    .p1-label {
+      color: #00f3ff;
+      text-shadow: 0 0 8px rgba(0, 243, 255, 0.8);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .p2-label {
+      color: #ff007f;
+      text-shadow: 0 0 8px rgba(255, 0, 127, 0.8);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid currentColor;
+      display: none;
+    }
+
+    .score-num {
+      font-size: 1.4rem;
+      min-width: 28px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.09);
+      padding: 1px 8px;
+      border-radius: 8px;
+    }
+
+    .coin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(135deg, rgba(255, 190, 0, 0.22), rgba(255, 120, 0, 0.18));
+      border: 1px solid rgba(255, 190, 0, 0.55);
+      color: #ffde59;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      box-shadow: 0 0 10px rgba(255, 190, 0, 0.2);
+    }
+
+    .controls-top {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 5px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: bold;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .icon-btn:hover {
+      background: rgba(0, 243, 255, 0.22);
+      border-color: #00f3ff;
+    }
+
+    #canvas-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 18px;
+      padding: 3px;
+      background: linear-gradient(135deg, #00f3ff, #7000ff, #ff007f);
+      box-shadow: 0 0 38px rgba(0, 243, 255, 0.25), 0 0 38px rgba(255, 0, 127, 0.25);
+    }
+
+    canvas {
+      display: block;
+      background-color: #090e1c;
+      border-radius: 15px;
+      cursor: none;
+    }
+
+    canvas.show-cursor {
+      cursor: default;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 9, 20, 0.96);
+      backdrop-filter: blur(10px);
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 24px 18px;
+      text-align: center;
+      z-index: 40;
+      overflow-y: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 6px;
+      background: linear-gradient(90deg, #00f3ff, #ffffff, #ff007f);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 22px rgba(0, 243, 255, 0.35);
+    }
+
+    .subtitle {
+      color: #cbd5e1;
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      color: #a5b4fc;
+      margin-bottom: 7px;
+      font-weight: bold;
+    }
+
+    .menu-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 680px;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      padding: 14px 20px;
+      font-size: 1.15rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+      color: #fff;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00c6ff, #0072ff);
+      box-shadow: 0 0 18px rgba(0, 198, 255, 0.45);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 26px rgba(0, 198, 255, 0.75);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, #ff007f, #7928ca);
+      box-shadow: 0 0 18px rgba(255, 0, 127, 0.45);
+    }
+
+    .btn-secondary:hover {
+      box-shadow: 0 0 26px rgba(255, 0, 127, 0.75);
+      transform: translateY(-2px);
+    }
+
+    .selector-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .chip-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 11px 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ccc;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 1rem;
+      transition: all 0.2s;
+    }
+
+    .chip-btn.active {
+      background: rgba(0, 243, 255, 0.22);
+      border-color: #00f3ff;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(0, 243, 255, 0.35);
+    }
+
+    .chip-btn.arena-active {
+      background: rgba(255, 190, 0, 0.22);
+      border-color: #ffbe00;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(255, 190, 0, 0.35);
+    }
+
+    .chip-btn.speed-active {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: #10b981;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+    }
+
+    .avatar-setup-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .avatar-player-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .avatar-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(0, 243, 255, 0.15);
+      border: 2px solid #00f3ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .avatar-circle.p2 {
+      background: rgba(255, 0, 127, 0.15);
+      border-color: #ff007f;
+    }
+
+    .avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .cam-trigger-btn {
+      background: rgba(0, 243, 255, 0.18);
+      border: 1px solid #00f3ff;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .cam-trigger-btn:hover {
+      background: rgba(0, 243, 255, 0.35);
+    }
+
+    .cam-trigger-btn.p2 {
+      background: rgba(255, 0, 127, 0.18);
+      border-color: #ff007f;
+    }
+
+    .cam-trigger-btn.p2:hover {
+      background: rgba(255, 0, 127, 0.35);
+    }
+
+    .clear-avatar-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ccc;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    #camera-modal {
+      z-index: 50;
+      justify-content: center;
+    }
+
+    .camera-frame {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 4px solid #00f3ff;
+      box-shadow: 0 0 25px rgba(0, 243, 255, 0.5);
+      margin: 14px 0;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .camera-frame.p2-mode {
+      border-color: #ff007f;
+      box-shadow: 0 0 25px rgba(255, 0, 127, 0.5);
+    }
+
+    #camera-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    #camera-error {
+      font-size: 0.9rem;
+      color: #ff8a8a;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .camera-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 440px;
+    }
+
+    #winner-text {
+      font-size: 2.3rem;
+      margin-bottom: 6px;
+    }
+
+    .wallet-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, rgba(255, 190, 0, 0.14), rgba(112, 0, 255, 0.16));
+      border: 1px solid rgba(255, 190, 0, 0.45);
+      border-radius: 14px;
+      padding: 11px 16px;
+    }
+
+    .shop-open-btn {
+      background: linear-gradient(135deg, #ffbe00, #ff7b00);
+      color: #090e1c;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.98rem;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(255, 190, 0, 0.45);
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+
+    .shop-open-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 20px rgba(255, 190, 0, 0.75);
+    }
+
+    #shop-modal {
+      z-index: 45;
+      justify-content: flex-start;
+      padding-top: 20px;
+    }
+
+    .shop-header {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .ad-reward-banner {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(0, 198, 255, 0.18));
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+    }
+
+    .ad-watch-btn {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+      transition: transform 0.15s, box-shadow 0.2s;
+      white-space: nowrap;
+    }
+
+    .ad-watch-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.75);
+    }
+
+    .ad-watch-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .shop-tabs {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 680px;
+      margin-bottom: 12px;
+    }
+
+    .shop-tab {
+      flex: 1;
+      padding: 11px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .shop-tab.active {
+      background: rgba(0, 243, 255, 0.22);
+      border-color: #00f3ff;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(0, 243, 255, 0.3);
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 55vh;
+      overflow-y: auto;
+      padding: 4px 6px 14px;
+    }
+
+    .shop-card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+
+    .shop-card.equipped {
+      border-color: #00f3ff;
+      box-shadow: 0 0 14px rgba(0, 243, 255, 0.3);
+      background: rgba(0, 243, 255, 0.08);
+    }
+
+    .shop-item-name {
+      font-size: 0.95rem;
+      font-weight: bold;
+      color: #f8fafc;
+    }
+
+    .shop-action-btn {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: none;
+      font-weight: bold;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .shop-action-btn.buy {
+      background: linear-gradient(135deg, #ffbe00, #ff7b00);
+      color: #090e1c;
+    }
+
+    .shop-action-btn.buy:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .shop-action-btn.equip {
+      background: rgba(0, 243, 255, 0.22);
+      border: 1px solid #00f3ff;
+      color: #fff;
+    }
+
+    .shop-action-btn.equipped {
+      background: rgba(16, 185, 129, 0.25);
+      border: 1px solid #10b981;
+      color: #6ee7b7;
+    }
+
+    #ad-sim-modal {
+      z-index: 55;
+      justify-content: center;
+    }
+
+    .ad-sim-box {
+      background: rgba(15, 23, 42, 0.96);
+      border: 2px solid #10b981;
+      border-radius: 18px;
+      padding: 24px;
+      max-width: 380px;
+      box-shadow: 0 0 30px rgba(16, 185, 129, 0.35);
+    }
+
+    .reward-card {
+      width: 100%;
+      max-width: 680px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 190, 0, 0.45);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      text-align: right;
+      box-shadow: 0 0 20px rgba(255, 190, 0, 0.18);
+    }
+
+    .reward-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.95rem;
+      color: #cbd5e1;
+      padding: 4px 0;
+    }
+
+    .reward-row.highlight {
+      color: #ffde59;
+      font-weight: bold;
+    }
+
+    .reward-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #ffbe00;
+    }
+
+    .retention-strip {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+      justify-content: space-between;
+    }
+
+    .streak-badge {
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.22), rgba(239, 68, 68, 0.22));
+      border: 1px solid rgba(249, 115, 22, 0.6);
+      color: #fdba74;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .daily-gift-btn {
+      background: linear-gradient(135deg, #a855f7, #ec4899);
+      border: none;
+      color: #fff;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(236, 72, 153, 0.45);
+      transition: transform 0.15s, opacity 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .daily-gift-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .daily-gift-btn:disabled {
+      background: rgba(255, 255, 255, 0.08);
+      color: #94a3b8;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .quests-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(0, 243, 255, 0.28);
+      border-radius: 14px;
+      padding: 11px 14px;
+      text-align: right;
+    }
+
+    .quest-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.95rem;
+    }
+
+    .quest-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .quest-prog-bar {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .quest-prog-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00f3ff, #10b981);
+      transition: width 0.3s;
+    }
+
+    .quest-claim-btn {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      animation: pulseGlow 1.4s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 6px rgba(16, 185, 129, 0.5); }
+      50% { box-shadow: 0 0 14px rgba(16, 185, 129, 0.95); }
+    }
+
+    .btn-arcade {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+    }
+
+    .btn-arcade:hover {
+      box-shadow: 0 0 26px rgba(245, 158, 11, 0.75);
+      transform: translateY(-2px);
+    }
+
+    .arcade-banner {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.25), rgba(234, 88, 12, 0.25));
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- סרגל עליון -->
+  <div id="top-bar">
+    <div class="score-box">
+      <span class="p1-label">
+        <img id="p1-top-avatar" class="mini-avatar" alt="" />
+        שחקן 1
+      </span>
+      <span id="score1" class="score-num">0</span>
+    </div>
+
+    <div class="controls-top">
+      <span class="coin-pill" title="יתרת המטבעות שלך">🪙 <span id="top-coins">50</span></span>
+      <span id="arcade-stage-pill" class="arcade-banner hidden">🏆 שלב 1/3</span>
+      <button id="top-speed-btn" class="icon-btn" title="שנה מהירות כדור">🐢 איטי</button>
+      <button id="toggle-powerups-btn" class="icon-btn" title="הפעל/כבה כוחות-על">⚡ כוחות: פעיל</button>
+      <button id="fullscreen-btn" class="icon-btn" title="הגדל/הקטן מסך">⛶ הגדל מסך</button>
+      <button id="pause-btn" class="icon-btn" title="השהה/המשך משחק">⏸️</button>
+      <button id="mute-btn" class="icon-btn" title="השתק/הפעל צליל">🔊</button>
+      <button id="menu-btn" class="icon-btn">תפריט</button>
+    </div>
+
+    <div class="score-box">
+      <span id="score2" class="score-num">0</span>
+      <span id="p2-name" class="p2-label">
+        מחשב
+        <img id="p2-top-avatar" class="mini-avatar" alt="" />
+      </span>
+    </div>
+  </div>
+
+  <!-- זירת המשחק -->
+  <div id="canvas-wrapper">
+    <canvas id="gameCanvas" tabindex="0"></canvas>
+
+    <!-- מסך פתיחה -->
+    <div id="start-overlay" class="overlay">
+      <h1>הוקי אוויר ניאון</h1>
+      <p class="subtitle">השלם משימות יומיות, שמור על רצף ניצחונות וכבוש את מצב הארקייד!</p>
+
+      <div class="menu-group">
+        <!-- ארנק וחנות -->
+        <div class="wallet-bar">
+          <div style="display: flex; align-items: center; gap: 6px; font-weight: bold; color: #ffde59; font-size: 1rem;">
+            <span>🪙 המטבעות שלך:</span>
+            <span id="menu-coins" style="font-size: 1.2rem;">50</span>
+          </div>
+          <button class="shop-open-btn" onclick="openShopModal()">🛍️ חנות (+50 🪙 בפרסומת)</button>
+        </div>
+
+        <!-- רצף ניצחונות + מתנת כניסה יומית -->
+        <div class="retention-strip">
+          <div class="streak-badge" title="כל ניצחון ברצף מגדיל את פרס המטבעות!">
+            <span>🔥 רצף ניצחונות:</span>
+            <span id="win-streak-val" style="color: #fff; font-size: 1.05rem;">0</span>
+          </div>
+          <button id="daily-gift-btn" class="daily-gift-btn" onclick="claimDailyReward()">
+            🎁 מתנה יומית (+25 🪙)
+          </button>
+        </div>
+
+        <!-- משימות יומיות -->
+        <div class="quests-box">
+          <div class="section-title" style="margin-bottom: 4px; color: #00f3ff;">🎯 משימות יומיות:</div>
+          <div id="quests-list"></div>
+        </div>
+
+        <!-- התאמת תמונה על המחבט -->
+        <div class="avatar-setup-box">
+          <div class="section-title" style="margin-bottom: 1px;">📸 תמונה אישית על המחבט:</div>
+          <div class="avatar-player-row">
+            <div class="avatar-preview-wrap">
+              <div id="p1-preview-circle" class="avatar-circle">😎</div>
+              <span style="font-size: 0.95rem; color: #00f3ff; font-weight: bold;">שחקן 1</span>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="cam-trigger-btn" onclick="openCameraModal(1)">📷 צלם סלפי / העלה</button>
+              <button id="p1-clear-btn" class="clear-avatar-btn hidden" onclick="clearAvatar(1)">✕</button>
+            </div>
+          </div>
+
+          <div class="avatar-player-row">
+            <div class="avatar-preview-wrap">
+              <div id="p2-preview-circle" class="avatar-circle p2">🤖</div>
+              <span style="font-size: 0.95rem; color: #ff007f; font-weight: bold;">שחקן 2</span>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="cam-trigger-btn p2" onclick="openCameraModal(2)">📷 צלם סלפי / העלה</button>
+              <button id="p2-clear-btn" class="clear-avatar-btn hidden" onclick="clearAvatar(2)">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- בחירת מהירות דיסקית -->
+        <div>
+          <div class="section-title">מהירות הכדור (הדיסקית):</div>
+          <div class="selector-row" id="speed-selector">
+            <button class="chip-btn speed-active" data-speed="slow">🐢 איטי</button>
+            <button class="chip-btn" data-speed="normal">⚖️ מאוזן</button>
+            <button class="chip-btn" data-speed="fast">🚀 מהיר</button>
+          </div>
+        </div>
+
+        <!-- בחירת זירה -->
+        <div>
+          <div class="section-title">בחר זירת משחק:</div>
+          <div class="selector-row" id="arena-selector">
+            <button class="chip-btn arena-active" data-arena="classic">🏒 קלאסית</button>
+            <button class="chip-btn" data-arena="bumpers">⚡ עמודי טורבו</button>
+            <button class="chip-btn" data-arena="portals">🌀 פורטלים ואש</button>
+          </div>
+        </div>
+
+        <!-- בחירת רמת קושי -->
+        <div>
+          <div class="section-title">רמת קושי (מכפיל פרסים גבוה יותר!):</div>
+          <div class="selector-row" id="difficulty-selector">
+            <button class="chip-btn" data-diff="easy">קל (×1)</button>
+            <button class="chip-btn active" data-diff="medium">בינוני (×1.4)</button>
+            <button class="chip-btn" data-diff="hard">קשה (×1.8)</button>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="startGame('1p')">🎮 שחקן 1 (נגד המחשב)</button>
+        <button class="btn btn-arcade" onclick="startArcadeMode()">🏆 מצב ארקייד / בוסים (3 שלבים + פרס ענק!)</button>
+        <button class="btn btn-secondary" onclick="startGame('2p')">👥 שני שחקנים (על אותו מסך)</button>
+      </div>
+    </div>
+
+    <!-- חנות אביזרים (כובעים, משקפיים, דיסקיות + פרסומת Poki) -->
+    <div id="shop-modal" class="overlay hidden">
+      <div class="shop-header">
+        <h2 style="color: #ffbe00; font-size: 1.5rem;">🛍️ חנות הניאון</h2>
+        <span class="coin-pill" style="font-size: 1rem;">🪙 <span id="shop-coins">50</span></span>
+        <button class="icon-btn" onclick="closeShopModal()">✕ סגור</button>
+      </div>
+
+      <!-- באנר פרסומת Poki SDK לקבלת 50 מטבעות -->
+      <div class="ad-reward-banner">
+        <div style="text-align: right;">
+          <div style="font-weight: 800; font-size: 0.98rem; color: #6ee7b7;">🎁 צריך עוד מטבעות?</div>
+          <div style="font-size: 0.84rem; color: #cbd5e1;">צפה בפרסומת קצרה וקבל 50 מטבעות מיד!</div>
+        </div>
+        <button id="watch-ad-btn" class="ad-watch-btn" onclick="triggerPokiRewardedAd()">🎬 צפה בפרסומת (+50 🪙)</button>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 680px; margin-bottom: 10px; background: rgba(255,255,255,0.05); padding: 8px 14px; border-radius: 12px;">
+        <span style="font-size: 0.9rem; color: #cbd5e1;">הלבש אביזרי מחבט גם על שחקן 2 / מחשב:</span>
+        <button id="mirror-p2-btn" class="icon-btn" onclick="toggleMirrorP2()">כבוי</button>
+      </div>
+
+      <div class="shop-tabs">
+        <button id="tab-glasses" class="shop-tab active" onclick="switchShopTab('glasses')">🕶️ משקפיים</button>
+        <button id="tab-hat" class="shop-tab" onclick="switchShopTab('hat')">🎩 כובעים</button>
+        <button id="tab-puck" class="shop-tab" onclick="switchShopTab('puck')">🏒 דיסקיות</button>
+      </div>
+
+      <div id="shop-grid" class="shop-grid"></div>
+    </div>
+
+    <!-- חלונית סימולציית פרסומת -->
+    <div id="ad-sim-modal" class="overlay hidden">
+      <div class="ad-sim-box">
+        <div style="font-size: 2.5rem; margin-bottom: 8px;">📺</div>
+        <h3 style="color: #10b981; margin-bottom: 8px;">פרסומת מתגמלת (Poki SDK)</h3>
+        <p style="font-size: 0.92rem; color: #cbd5e1; margin-bottom: 14px;">
+          הפרסומת מתנגנת כעת... התגמול שלך יוענק בעוד:
+        </p>
+        <div id="ad-sim-timer" style="font-size: 2.2rem; font-weight: 900; color: #ffbe00; margin-bottom: 8px;">3</div>
+        <div style="font-size: 0.8rem; color: #64748b;">(מצב תצוגה מקדימה מקומית)</div>
+      </div>
+    </div>
+
+    <!-- חלונית מצלמה לצילום סלפי -->
+    <div id="camera-modal" class="overlay hidden">
+      <h2 id="camera-modal-title" style="color: #00f3ff; margin-bottom: 6px; font-size: 1.5rem;">צלם תמונה למחבט</h2>
+      <p style="font-size: 0.95rem; color: #a4b1d1;">מקם את הפנים במרכז העיגול ולחץ על צלם</p>
+
+      <div id="camera-frame" class="camera-frame">
+        <video id="camera-video" autoplay playsinline muted></video>
+        <div id="camera-error" class="hidden">לא זוהתה מצלמה זמינה או שלא ניתנה הרשאה.<br>תוכל להעלות תמונה מהמכשיר למטה!</div>
+      </div>
+
+      <div class="camera-actions">
+        <button id="snap-btn" class="btn btn-primary" onclick="capturePhoto()">📸 צלם עכשיו!</button>
+        <label class="btn btn-secondary" style="display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+          📁 העלה תמונה מהמכשיר
+          <input type="file" id="file-upload-input" accept="image/*" style="display: none;" onchange="handleFileUpload(event)" />
+        </label>
+        <button class="icon-btn" style="padding: 12px 18px; font-size: 0.95rem;" onclick="closeCameraModal()">ביטול</button>
+      </div>
+    </div>
+
+    <!-- מסך סיום + פירוט מטבעות -->
+    <div id="gameover-overlay" class="overlay hidden">
+      <h1 id="winner-text">שחקן 1 ניצח!</h1>
+      <p id="final-score" class="subtitle" style="font-size: 1.35rem; color: #fff; margin-bottom: 10px;">7 - 0</p>
+
+      <div id="reward-card" class="reward-card">
+        <div id="reward-rows"></div>
+        <div class="reward-total">
+          <span>סה״כ מטבעות שהרווחת:</span>
+          <span id="reward-total-val">+0 🪙</span>
+        </div>
+      </div>
+
+      <div class="menu-group">
+        <button id="next-arcade-btn" class="btn btn-arcade hidden" onclick="advanceArcadeStage()">⚔️ המשך לשלב הבא בארקייד!</button>
+        <button id="play-again-btn" class="btn btn-primary" onclick="restartCurrentMode()">🔄 שחק שוב</button>
+        <button class="shop-open-btn" style="padding: 12px; font-size: 1.05rem;" onclick="openShopFromGameover()">🛍️ כנס לחנות (+50 🪙 בפרסומת)</button>
+        <button class="btn btn-secondary" onclick="showMainMenu()">🏠 חזרה לתפריט</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const startOverlay = document.getElementById('start-overlay');
+    const gameoverOverlay = document.getElementById('gameover-overlay');
+    const shopModal = document.getElementById('shop-modal');
+    const adSimModal = document.getElementById('ad-sim-modal');
+    const cameraModal = document.getElementById('camera-modal');
+    const cameraVideo = document.getElementById('camera-video');
+    const cameraError = document.getElementById('camera-error');
+    const cameraFrame = document.getElementById('camera-frame');
+    const snapBtn = document.getElementById('snap-btn');
+
+    const score1El = document.getElementById('score1');
+    const score2El = document.getElementById('score2');
+    const p2NameEl = document.getElementById('p2-name');
+    const winnerTextEl = document.getElementById('winner-text');
+    const finalScoreEl = document.getElementById('final-score');
+    const muteBtn = document.getElementById('mute-btn');
+    const pauseBtn = document.getElementById('pause-btn');
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+    const menuBtn = document.getElementById('menu-btn');
+    const togglePowerupsBtn = document.getElementById('toggle-powerups-btn');
+    const topSpeedBtn = document.getElementById('top-speed-btn');
+
+    // ==========================================
+    // מטבעות, חנות, משימות יומיות, רצף וארקייד
+    // ==========================================
+    const SHOP_ITEMS = [
+      { id: 'glasses_none', type: 'glasses', name: 'ללא משקפיים', price: 0 },
+      { id: 'glasses_cool', type: 'glasses', name: 'משקפי שמש שחורים', price: 40 },
+      { id: 'glasses_cyber', type: 'glasses', name: 'משקפי סייבר ניאון', price: 90 },
+      { id: 'glasses_star', type: 'glasses', name: 'משקפי כוכבים', price: 140 },
+      { id: 'glasses_3d', type: 'glasses', name: 'משקפי תלת-ממד', price: 180 },
+      { id: 'glasses_laser', type: 'glasses', name: 'משקפי לייזר אדום', price: 250 },
+
+      { id: 'hat_none', type: 'hat', name: 'ללא כובע', price: 0 },
+      { id: 'hat_cap', type: 'hat', name: 'כובע מצחייה הפוך', price: 50 },
+      { id: 'hat_top', type: 'hat', name: 'כובע צילינדר', price: 110 },
+      { id: 'hat_viking', type: 'hat', name: 'קסדת ויקינג', price: 170 },
+      { id: 'hat_wizard', type: 'hat', name: 'כובע קוסמים', price: 220 },
+      { id: 'hat_crown', type: 'hat', name: 'כתר המלכים', price: 320 },
+
+      { id: 'puck_classic', type: 'puck', name: 'דיסקית ניאון קלאסית', price: 0 },
+      { id: 'puck_plasma', type: 'puck', name: 'כדור פלזמה חשמלי', price: 80 },
+      { id: 'puck_fire', type: 'puck', name: 'כדור אש לוהט', price: 130 },
+      { id: 'puck_rainbow', type: 'puck', name: 'קשת בענן', price: 190 },
+      { id: 'puck_soccer', type: 'puck', name: 'כדורגל ניאון', price: 240 },
+      { id: 'puck_gold', type: 'puck', name: 'מטיל זהב טהור', price: 350 }
+    ];
+
+    const ARCADE_STAGES = [
+      { stage: 1, name: 'שלב 1: שומר השער', diff: 'easy', arena: 'classic', speed: 'slow', reward: 40 },
+      { stage: 2, name: 'שלב 2: אלוף הטורבו', diff: 'medium', arena: 'bumpers', speed: 'normal', reward: 80 },
+      { stage: 3, name: 'שלב 3: מלך הפורטלים (בוס)', diff: 'hard', arena: 'portals', speed: 'fast', reward: 160 }
+    ];
+
+    let playerData = {
+      coins: 50,
+      owned: ['glasses_none', 'hat_none', 'puck_classic'],
+      equippedGlasses: 'glasses_none',
+      equippedHat: 'hat_none',
+      equippedPuck: 'puck_classic',
+      mirrorToP2: false,
+      winStreak: 0,
+      dailyStreak: 0,
+      lastDailyDate: '',
+      questsDate: '',
+      quests: []
+    };
+
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    }
+
+    function ensureDailyQuests() {
+      const today = getTodayKey();
+      if (playerData.questsDate !== today || !Array.isArray(playerData.quests) || playerData.quests.length === 0) {
+        playerData.questsDate = today;
+        playerData.quests = [
+          { id: 'score_goals', title: 'הבקע 5 שערים היום', target: 5, progress: 0, reward: 35, claimed: false },
+          { id: 'collect_pu', title: 'אסוף 3 כוחות-על במגרש', target: 3, progress: 0, reward: 40, claimed: false },
+          { id: 'win_match', title: 'נצח משחק אחד בכל זירה', target: 1, progress: 0, reward: 50, claimed: false }
+        ];
+        savePlayerData();
+      }
+    }
+
+    function loadPlayerData() {
+      try {
+        const raw = localStorage.getItem('neonAirHockeySave_v2');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.coins === 'number') playerData.coins = parsed.coins;
+          if (Array.isArray(parsed.owned)) playerData.owned = parsed.owned;
+          if (parsed.equippedGlasses) playerData.equippedGlasses = parsed.equippedGlasses;
+          if (parsed.equippedHat) playerData.equippedHat = parsed.equippedHat;
+          if (parsed.equippedPuck) playerData.equippedPuck = parsed.equippedPuck;
+          if (typeof parsed.mirrorToP2 === 'boolean') playerData.mirrorToP2 = parsed.mirrorToP2;
+          if (typeof parsed.winStreak === 'number') playerData.winStreak = parsed.winStreak;
+          if (typeof parsed.dailyStreak === 'number') playerData.dailyStreak = parsed.dailyStreak;
+          if (typeof parsed.lastDailyDate === 'string') playerData.lastDailyDate = parsed.lastDailyDate;
+          if (typeof parsed.questsDate === 'string') playerData.questsDate = parsed.questsDate;
+          if (Array.isArray(parsed.quests)) playerData.quests = parsed.quests;
+        }
+      } catch (e) {}
+      if (!playerData.owned.includes('puck_classic')) playerData.owned.push('puck_classic');
+      if (!playerData.equippedPuck) playerData.equippedPuck = 'puck_classic';
+      ensureDailyQuests();
+      updateCoinDisplays();
+      updateRetentionUI();
+    }
+
+    function savePlayerData() {
+      try {
+        localStorage.setItem('neonAirHockeySave_v2', JSON.stringify(playerData));
+      } catch (e) {}
+      updateCoinDisplays();
+      updateRetentionUI();
+    }
+
+    function updateCoinDisplays() {
+      const topEl = document.getElementById('top-coins');
+      const menuEl = document.getElementById('menu-coins');
+      const shopEl = document.getElementById('shop-coins');
+      if (topEl) topEl.textContent = playerData.coins;
+      if (menuEl) menuEl.textContent = playerData.coins;
+      if (shopEl) shopEl.textContent = playerData.coins;
+    }
+
+    function updateRetentionUI() {
+      const streakEl = document.getElementById('win-streak-val');
+      if (streakEl) streakEl.textContent = playerData.winStreak;
+
+      const giftBtn = document.getElementById('daily-gift-btn');
+      if (giftBtn) {
+        const today = getTodayKey();
+        if (playerData.lastDailyDate === today) {
+          giftBtn.disabled = true;
+          giftBtn.textContent = '✅ מתנה יומית נאספה';
+        } else {
+          giftBtn.disabled = false;
+          const nextBonus = 25 + Math.min(playerData.dailyStreak, 5) * 10;
+          giftBtn.textContent = `🎁 מתנה יומית (+${nextBonus} 🪙)`;
+        }
+      }
+
+      const questsList = document.getElementById('quests-list');
+      if (questsList) {
+        questsList.innerHTML = '';
+        playerData.quests.forEach(q => {
+          const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
+          const row = document.createElement('div');
+          row.className = 'quest-row';
+
+          const infoDiv = document.createElement('div');
+          infoDiv.style.flex = '1';
+          infoDiv.innerHTML = `
+            <div style="display:flex; justify-content:space-between; color:${q.progress >= q.target ? '#6ee7b7' : '#e2e8f0'}; font-weight:bold;">
+              <span>${q.title}</span>
+              <span>${Math.min(q.progress, q.target)}/${q.target}</span>
+            </div>
+            <div class="quest-prog-bar"><div class="quest-prog-fill" style="width:${pct}%"></div></div>
+          `;
+
+          const actionDiv = document.createElement('div');
+          if (q.claimed) {
+            actionDiv.innerHTML = `<span style="color:#6ee7b7; font-size:0.85rem; font-weight:bold;">✔ נאסף</span>`;
+          } else if (q.progress >= q.target) {
+            const btn = document.createElement('button');
+            btn.className = 'quest-claim-btn';
+            btn.textContent = `אסוף +${q.reward} 🪙`;
+            btn.onclick = () => claimQuestReward(q.id);
+            actionDiv.appendChild(btn);
+          } else {
+            actionDiv.innerHTML = `<span style="color:#ffde59; font-size:0.85rem; font-weight:bold;">+${q.reward} 🪙</span>`;
+          }
+
+          row.appendChild(infoDiv);
+          row.appendChild(actionDiv);
+          questsList.appendChild(row);
+        });
+      }
+    }
+
+    function claimDailyReward() {
+      const today = getTodayKey();
+      if (playerData.lastDailyDate === today) return;
+      const bonus = 25 + Math.min(playerData.dailyStreak, 5) * 10;
+      playerData.coins += bonus;
+      playerData.dailyStreak += 1;
+      playerData.lastDailyDate = today;
+      savePlayerData();
+      playSound('powerup');
+    }
+
+    function incrementQuest(questId, amount = 1) {
+      ensureDailyQuests();
+      const q = playerData.quests.find(item => item.id === questId);
+      if (q && !q.claimed && q.progress < q.target) {
+        q.progress = Math.min(q.target, q.progress + amount);
+        savePlayerData();
+      }
+    }
+
+    function claimQuestReward(questId) {
+      const q = playerData.quests.find(item => item.id === questId);
+      if (!q || q.claimed || q.progress < q.target) return;
+      q.claimed = true;
+      playerData.coins += q.reward;
+      savePlayerData();
+      playSound('powerup');
+    }
+
+    // ==========================================
+    // משתני ליבה של המשחק וגודל הזירה
+    // ==========================================
+    let W = 460;
+    let H = 680;
+    let goalWidth = W * 0.36;
+
+    const WIN_SCORE = 7;
+    let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
+    let gameMode = '1p'; // '1p' | '2p'
+    let arcadeMode = false;
+    let arcadeStageIndex = 0;
+
+    let selectedDifficulty = 'medium';
+    let selectedArena = 'classic';
+    let selectedSpeed = 'slow';
+    let powerupsEnabled = true;
+    let isMuted = false;
+    let expandedView = false;
+
+    const SPEED_CONFIGS = {
+      slow: { label: '🐢 איטי', mult: 0.72, maxSpeed: 9.5, hitBoost: 1.04 },
+      normal: { label: '⚖️ מאוזן', mult: 1.0, maxSpeed: 13.5, hitBoost: 1.07 },
+      fast: { label: '🚀 מהיר', mult: 1.32, maxSpeed: 18.0, hitBoost: 1.1 }
+    };
+
+    const DIFF_CONFIGS = {
+      // הורדת מהירות והגדלת שגיאה כדי שיהיה קל יותר נגד המחשב
+      easy: { aiSpeed: 3.0, errorMargin: 55, mult: 1.0 },
+      medium: { aiSpeed: 4.8, errorMargin: 32, mult: 1.4 },
+      hard: { aiSpeed: 6.8, errorMargin: 14, mult: 1.8 }
+    };
+
+    let score1 = 0;
+    let score2 = 0;
+    let countdownTimer = 0;
+    let countdownInterval = null;
+    let goalScoredThisTick = false;
+    let matchStats = {
+      goalsScored: 0,
+      powerupsCollected: 0,
+      startTime: 0
+    };
+
+    const paddle1 = {
+      x: 230,
+      y: 560,
+      prevX: 230,
+      prevY: 560,
+      vx: 0,
+      vy: 0,
+      radius: 30,
+      baseRadius: 30,
+      color: '#00f3ff',
+      shieldActive: false,
+      giantTimer: 0
+    };
+
+    const paddle2 = {
+      x: 230,
+      y: 120,
+      prevX: 230,
+      prevY: 120,
+      vx: 0,
+      vy: 0,
+      radius: 30,
+      baseRadius: 30,
+      color: '#ff007f',
+      shieldActive: false,
+      giantTimer: 0
+    };
+
+    const puck = {
+      x: 230,
+      y: 340,
+      vx: 0,
+      vy: 0,
+      radius: 19,
+      trail: [],
+      stallFrames: 0,
+      portalCooldown: 0,
+      paddleHitCooldown: 0
+    };
+
+    let pucks = [puck];
+    let bumpers = [];
+    let portals = [];
+    let powerupItems = [];
+    let powerupSpawnTimer = 0;
+    let particles = [];
+
+    // תמונות אוואטר
+    let avatar1Img = null;
+    let avatar2Img = null;
+    let currentCameraPlayer = 1;
+    let cameraStream = null;
+
+    // מערכת שמע (Web Audio API)
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playSound(type) {
+      if (isMuted) return;
+      initAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'hit') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(90, now + 0.08);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === 'wall') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.06);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === 'goal') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(520, now + 0.25);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.42);
+          osc.start(now);
+          osc.stop(now + 0.45);
+        } else if (type === 'powerup') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.linearRampToValueAtTime(880, now + 0.18);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === 'portal') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(600, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.18);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        }
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // אתחול ושינוי גודל רספונסיבי
+    // ==========================================
+    function resizeCanvas() {
+      const topBar = document.getElementById('top-bar');
+      const topBarHeight = topBar ? topBar.offsetHeight + 14 : 66;
+      const availH = window.innerHeight - topBarHeight - 10;
+      const availW = window.innerWidth - 20;
+
+      const maxH = expandedView ? availH : Math.min(availH, 740);
+      const ratio = expandedView ? 0.85 : 0.72;
+      let targetH = maxH;
+      let targetW = Math.min(availW, targetH * ratio);
+      if (targetW < 340 && availW >= 340) {
+        targetW = Math.min(availW, 480);
+      }
+
+      W = Math.max(300, Math.floor(targetW));
+      H = Math.max(440, Math.floor(targetH));
+
+      canvas.width = W;
+      canvas.height = H;
+
+      goalWidth = W * 0.36;
+      paddle1.baseRadius = Math.max(26, Math.min(W, H) * 0.068);
+      paddle2.baseRadius = Math.max(26, Math.min(W, H) * 0.068);
+      paddle1.radius = paddle1.giantTimer > 0 ? paddle1.baseRadius * 1.45 : paddle1.baseRadius;
+      paddle2.radius = paddle2.giantTimer > 0 ? paddle2.baseRadius * 1.45 : paddle2.baseRadius;
+      puck.radius = Math.max(17, Math.min(W, H) * 0.042);
+
+      if (typeof pucks !== 'undefined' && Array.isArray(pucks)) {
+        pucks.forEach(p => {
+          p.radius = puck.radius;
+        });
+      }
+
+      clampPaddles();
+      buildArenaObstacles();
+    }
+
+    function buildArenaObstacles() {
+      bumpers = [];
+      portals = [];
+      const bRad = Math.max(16, Math.min(W, H) * 0.038);
+
+      if (selectedArena === 'bumpers') {
+        bumpers = [
+          { x: W * 0.28, y: H * 0.35, radius: bRad, color: '#ffbe00', pulse: 0 },
+          { x: W * 0.72, y: H * 0.35, radius: bRad, color: '#ffbe00', pulse: 0 },
+          { x: W * 0.28, y: H * 0.65, radius: bRad, color: '#ffbe00', pulse: 0 },
+          { x: W * 0.72, y: H * 0.65, radius: bRad, color: '#ffbe00', pulse: 0 }
+        ];
+      } else if (selectedArena === 'portals') {
+        const pRad = Math.max(20, Math.min(W, H) * 0.045);
+        portals = [
+          { x: W * 0.22, y: H * 0.32, radius: pRad, color: '#10b981', pairIndex: 1, angle: 0 },
+          { x: W * 0.78, y: H * 0.68, radius: pRad, color: '#10b981', pairIndex: 0, angle: 0 },
+          { x: W * 0.78, y: H * 0.32, radius: pRad, color: '#a855f7', pairIndex: 3, angle: 0 },
+          { x: W * 0.22, y: H * 0.68, radius: pRad, color: '#a855f7', pairIndex: 2, angle: 0 }
+        ];
+      }
+    }
+
+    // ==========================================
+    // אתחול סבב וניהול משחק
+    // ==========================================
+    function clearCountdown() {
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      countdownTimer = 0;
+    }
+
+    function resetPositions(scorer) {
+      paddle1.x = W / 2;
+      paddle1.y = H * 0.82;
+      paddle1.prevX = paddle1.x;
+      paddle1.prevY = paddle1.y;
+      paddle1.vx = 0;
+      paddle1.vy = 0;
+      paddle1.shieldActive = false;
+      paddle1.giantTimer = 0;
+      paddle1.radius = paddle1.baseRadius;
+
+      paddle2.x = W / 2;
+      paddle2.y = H * 0.18;
+      paddle2.prevX = paddle2.x;
+      paddle2.prevY = paddle2.y;
+      paddle2.vx = 0;
+      paddle2.vy = 0;
+      paddle2.shieldActive = false;
+      paddle2.giantTimer = 0;
+      paddle2.radius = paddle2.baseRadius;
+
+      puck.x = W / 2;
+      puck.y = H / 2;
+      puck.vx = 0;
+      puck.vy = 0;
+      puck.trail = [];
+      puck.stallFrames = 0;
+      puck.portalCooldown = 0;
+      puck.paddleHitCooldown = 0;
+
+      pucks = [puck];
+      powerupItems = [];
+      powerupSpawnTimer = 180;
+      goalScoredThisTick = false;
+
+      clearCountdown();
+      countdownTimer = 3;
+      countdownInterval = setInterval(() => {
+        if (gameState !== 'playing') return;
+        countdownTimer--;
+        if (countdownTimer <= 0) {
+          clearCountdown();
+          launchPuck(scorer);
+        }
+      }, 650);
+    }
+
+    function launchPuck(towardPlayer) {
+      const spdCfg = SPEED_CONFIGS[selectedSpeed] || SPEED_CONFIGS.slow;
+      const baseSpeed = 6.5 * spdCfg.mult;
+      const angleSpread = (Math.random() - 0.5) * 0.9;
+      const dirY = towardPlayer === 1 ? 1 : towardPlayer === 2 ? -1 : (Math.random() < 0.5 ? 1 : -1);
+      puck.vx = Math.sin(angleSpread) * baseSpeed;
+      puck.vy = Math.cos(angleSpread) * baseSpeed * dirY;
+    }
+
+    function syncMenuSelectors() {
+      document.querySelectorAll('#speed-selector .chip-btn').forEach(btn => {
+        btn.classList.toggle('speed-active', btn.dataset.speed === selectedSpeed);
+      });
+      document.querySelectorAll('#arena-selector .chip-btn').forEach(btn => {
+        btn.classList.toggle('arena-active', btn.dataset.arena === selectedArena);
+      });
+      document.querySelectorAll('#difficulty-selector .chip-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.diff === selectedDifficulty);
+      });
+      if (topSpeedBtn && SPEED_CONFIGS[selectedSpeed]) {
+        topSpeedBtn.textContent = SPEED_CONFIGS[selectedSpeed].label;
+      }
+    }
+
+    function startGame(mode) {
+      initAudio();
+      arcadeMode = false;
+      gameMode = mode;
+      score1 = 0;
+      score2 = 0;
+      score1El.textContent = '0';
+      score2El.textContent = '0';
+
+      const arcadePill = document.getElementById('arcade-stage-pill');
+      if (arcadePill) arcadePill.classList.add('hidden');
+
+      updateTopBarNames();
+      syncMenuSelectors();
+
+      startOverlay.classList.add('hidden');
+      gameoverOverlay.classList.add('hidden');
+      shopModal.classList.add('hidden');
+
+      matchStats = { goalsScored: 0, powerupsCollected: 0, startTime: Date.now() };
+      resizeCanvas();
+      gameState = 'playing';
+      canvas.classList.remove('show-cursor');
+      canvas.focus();
+      pauseBtn.textContent = '⏸️';
+      resetPositions(0);
+
+      try {
+        if (window.PokiSDK && typeof window.PokiSDK.gameplayStart === 'function') {
+          window.PokiSDK.gameplayStart();
+        }
+      } catch (e) {}
+    }
+
+    function startArcadeMode() {
+      arcadeStageIndex = 0;
+      launchArcadeStage();
+    }
+
+    function launchArcadeStage() {
+      const stageCfg = ARCADE_STAGES[arcadeStageIndex] || ARCADE_STAGES[0];
+      initAudio();
+      arcadeMode = true;
+      gameMode = '1p';
+      selectedDifficulty = stageCfg.diff;
+      selectedArena = stageCfg.arena;
+      selectedSpeed = stageCfg.speed;
+
+      score1 = 0;
+      score2 = 0;
+      score1El.textContent = '0';
+      score2El.textContent = '0';
+
+      const arcadePill = document.getElementById('arcade-stage-pill');
+      if (arcadePill) {
+        arcadePill.textContent = `🏆 שלב ${stageCfg.stage}/3`;
+        arcadePill.classList.remove('hidden');
+      }
+
+      updateTopBarNames(stageCfg.name);
+      syncMenuSelectors();
+
+      startOverlay.classList.add('hidden');
+      gameoverOverlay.classList.add('hidden');
+      shopModal.classList.add('hidden');
+
+      matchStats = { goalsScored: 0, powerupsCollected: 0, startTime: Date.now() };
+      resizeCanvas();
+      gameState = 'playing';
+      canvas.classList.remove('show-cursor');
+      canvas.focus();
+      pauseBtn.textContent = '⏸️';
+      resetPositions(0);
+    }
+
+    function advanceArcadeStage() {
+      if (arcadeStageIndex < ARCADE_STAGES.length - 1) {
+        arcadeStageIndex++;
+        launchArcadeStage();
+      } else {
+        startArcadeMode();
+      }
+    }
+
+    function restartCurrentMode() {
+      if (arcadeMode) {
+        launchArcadeStage();
+      } else {
+        startGame(gameMode);
+      }
+    }
+
+    function showMainMenu() {
+      clearCountdown();
+      gameState = 'menu';
+      canvas.classList.add('show-cursor');
+      arcadeMode = false;
+      const arcadePill = document.getElementById('arcade-stage-pill');
+      if (arcadePill) arcadePill.classList.add('hidden');
+      gameoverOverlay.classList.add('hidden');
+      shopModal.classList.add('hidden');
+      startOverlay.classList.remove('hidden');
+      syncMenuSelectors();
+      updateRetentionUI();
+
+      try {
+        if (window.PokiSDK && typeof window.PokiSDK.gameplayStop === 'function') {
+          window.PokiSDK.gameplayStop();
+        }
+      } catch (e) {}
+    }
+
+    function updateTopBarNames(customP2Name) {
+      const p2Img = document.getElementById('p2-top-avatar');
+      const labelText = customP2Name ? customP2Name : (gameMode === '2p' ? 'שחקן 2' : 'מחשב');
+      p2NameEl.textContent = labelText + ' ';
+      if (p2Img) p2NameEl.appendChild(p2Img);
+    }
+
+    // ==========================================
+    // פיזיקה, התנגשויות ומניעת היתקעות בקירות
+    // ==========================================
+    function enforcePuckWalls(p) {
+      const margin = p.radius;
+      const goalLeft = (W - goalWidth) / 2;
+      const goalRight = (W + goalWidth) / 2;
+      let hitWall = false;
+
+      // קירות צד
+      if (p.x - margin < 0) {
+        p.x = margin + 0.5;
+        p.vx = Math.abs(p.vx) * 0.96;
+        if (p.vx < 1.8) p.vx = 2.2;
+        hitWall = true;
+      } else if (p.x + margin > W) {
+        p.x = W - margin - 0.5;
+        p.vx = -Math.abs(p.vx) * 0.96;
+        if (p.vx > -1.8) p.vx = -2.2;
+        hitWall = true;
+      }
+
+      // עמודי קצה השער (Goal Posts) למניעת היתקעות בפינות השער
+      const goalPosts = [
+        { x: goalLeft, y: 0 },
+        { x: goalRight, y: 0 },
+        { x: goalLeft, y: H },
+        { x: goalRight, y: H }
+      ];
+      for (const post of goalPosts) {
+        const pdx = p.x - post.x;
+        const pdy = p.y - post.y;
+        const pdist = Math.hypot(pdx, pdy);
+        const minPostDist = margin + 6;
+        if (pdist < minPostDist && pdist > 0.001) {
+          const nx = pdx / pdist;
+          const ny = pdy / pdist;
+          p.x = post.x + nx * (minPostDist + 2);
+          p.y = post.y + ny * (minPostDist + 2);
+          const dot = p.vx * nx + p.vy * ny;
+          if (dot < 0) {
+            p.vx -= 2.1 * dot * nx;
+            p.vy -= 2.1 * dot * ny;
+          }
+          // דחיפה חזקה יותר החוצה מהפינה
+          p.vx += nx * 2.5;
+          p.vy += ny * 2.5;
+          hitWall = true;
+        }
+      }
+
+      const inGoalX = p.x > goalLeft + p.radius * 0.25 && p.x < goalRight - p.radius * 0.25;
+
+      // קיר עליון
+      if (!inGoalX && p.y - margin < 0) {
+        p.y = margin + 0.5;
+        p.vy = Math.abs(p.vy) * 0.96;
+        if (p.vy < 1.8) p.vy = 2.2;
+        hitWall = true;
+      } else if (inGoalX && paddle2.shieldActive && p.y - margin < 8) {
+        p.y = margin + 8;
+        p.vy = Math.abs(p.vy);
+        paddle2.shieldActive = false;
+        spawnParticles(p.x, 8, '#ff007f', 18);
+        playSound('wall');
+      }
+
+      // קיר תחתון
+      if (!inGoalX && p.y + margin > H) {
+        p.y = H - margin - 0.5;
+        p.vy = -Math.abs(p.vy) * 0.96;
+        if (p.vy > -1.8) p.vy = -2.2;
+        hitWall = true;
+      } else if (inGoalX && paddle1.shieldActive && p.y + margin > H - 8) {
+        p.y = H - margin - 8;
+        p.vy = -Math.abs(p.vy);
+        paddle1.shieldActive = false;
+        spawnParticles(p.x, H - 8, '#00f3ff', 18);
+        playSound('wall');
+      }
+
+      // ===== מניעת היתקעות בפינות =====
+      const cornerMargin = margin + 8;
+      const corners = [
+        { x: 0, y: 0 },
+        { x: W, y: 0 },
+        { x: 0, y: H },
+        { x: W, y: H }
+      ];
+      for (const c of corners) {
+        const dx = p.x - c.x;
+        const dy = p.y - c.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < cornerMargin && dist > 0.01) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          // דוחף את הדיסקית החוצה מהפינה
+          p.x = c.x + nx * (cornerMargin + 3);
+          p.y = c.y + ny * (cornerMargin + 3);
+          // נותן מהירות חזקה לכיוון המרכז
+          const toCenterX = W / 2 - p.x;
+          const toCenterY = H / 2 - p.y;
+          const cLen = Math.hypot(toCenterX, toCenterY) || 1;
+          p.vx = (toCenterX / cLen) * 6.5 + nx * 2;
+          p.vy = (toCenterY / cLen) * 6.5 + ny * 2;
+          hitWall = true;
+        }
+      }
+
+      if (hitWall) {
+        playSound('wall');
+      }
+    }
+
+    function resolvePaddleCollision(paddle, p) {
+      const dx = p.x - paddle.x;
+      const dy = p.y - paddle.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = paddle.radius + p.radius;
+
+      if (dist < minDist) {
+        const nx = dist > 0.001 ? dx / dist : 0;
+        const ny = dist > 0.001 ? dy / dist : (paddle === paddle1 ? -1 : 1);
+
+        // חילוץ מלא של הדיסקית מחוץ לרדיוס המחבט
+        const overlap = minDist - dist + 1.5;
+        p.x += nx * overlap;
+        p.y += ny * overlap;
+
+        // מניעת מחיצת הדיסקית אל קיר או פינה (חזק יותר)
+        const nearWallX = p.x <= p.radius + 6 || p.x >= W - p.radius - 6;
+        const nearWallY = p.y <= p.radius + 6 || p.y >= H - p.radius - 6;
+        if (nearWallX || nearWallY) {
+          const toCenterX = W / 2 - p.x;
+          const toCenterY = H / 2 - p.y;
+          const cLen = Math.hypot(toCenterX, toCenterY) || 1;
+          // דוחף חזק לכיוון המרכז
+          p.x += (toCenterX / cLen) * 9;
+          p.y += (toCenterY / cLen) * 9;
+          paddle.x -= (toCenterX / cLen) * 6;
+          paddle.y -= (toCenterY / cLen) * 6;
+          p.vx = (toCenterX / cLen) * 9.5;
+          p.vy = (toCenterY / cLen) * 9.5;
+          playSound('hit');
+          return;
+        }
+
+        if (p.paddleHitCooldown <= 0) {
+          const spdCfg = SPEED_CONFIGS[selectedSpeed] || SPEED_CONFIGS.slow;
+          const relVx = p.vx - paddle.vx;
+          const relVy = p.vy - paddle.vy;
+          const sepVel = relVx * nx + relVy * ny;
+
+          if (sepVel < 0) {
+            const restitution = 0.92;
+            p.vx -= (1 + restitution) * sepVel * nx;
+            p.vy -= (1 + restitution) * sepVel * ny;
+          }
+
+          p.vx += paddle.vx * 0.48;
+          p.vy += paddle.vy * 0.48;
+
+          const curSpeed = Math.hypot(p.vx, p.vy);
+          const minBounce = 6.2 * spdCfg.mult;
+          if (curSpeed < minBounce) {
+            p.vx = nx * minBounce;
+            p.vy = ny * minBounce;
+          } else if (curSpeed > spdCfg.maxSpeed) {
+            const scale = spdCfg.maxSpeed / curSpeed;
+            p.vx *= scale;
+            p.vy *= scale;
+          }
+
+          p.paddleHitCooldown = 3;
+          spawnParticles(p.x - nx * p.radius, p.y - ny * p.radius, paddle.color, 10);
+          playSound('hit');
+        }
+      }
+    }
+
+    function resolvePuckToPuckCollisions() {
+      for (let i = 0; i < pucks.length; i++) {
+        for (let j = i + 1; j < pucks.length; j++) {
+          const a = pucks[i];
+          const b = pucks[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = a.radius + b.radius;
+          if (dist < minDist && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = (minDist - dist) / 2 + 0.5;
+            a.x -= nx * overlap;
+            a.y -= ny * overlap;
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+
+            const dvx = b.vx - a.vx;
+            const dvy = b.vy - a.vy;
+            const dot = dvx * nx + dvy * ny;
+            if (dot < 0) {
+              a.vx += dot * nx;
+              a.vy += dot * ny;
+              b.vx -= dot * nx;
+              b.vy -= dot * ny;
+              playSound('wall');
+            }
+          }
+        }
+      }
+    }
+
+    function clampPaddles() {
+      const wallPad = 4;
+      paddle1.x = Math.max(paddle1.radius + wallPad, Math.min(W - paddle1.radius - wallPad, paddle1.x));
+      paddle1.y = Math.max(H / 2 + paddle1.radius, Math.min(H - paddle1.radius - wallPad, paddle1.y));
+
+      paddle2.x = Math.max(paddle2.radius + wallPad, Math.min(W - paddle2.radius - wallPad, paddle2.x));
+      paddle2.y = Math.max(paddle2.radius + wallPad, Math.min(H / 2 - paddle2.radius, paddle2.y));
+    }
+
+    // ==========================================
+    // בינה מלאכותית חכמה לבוט (ללא היתקעות בקירות)
+    // ==========================================
+    function updateAI() {
+      const cfg = DIFF_CONFIGS[selectedDifficulty] || DIFF_CONFIGS.medium;
+      const spdCfg = SPEED_CONFIGS[selectedSpeed] || SPEED_CONFIGS.slow;
+      // מהירות נמוכה יותר כדי שיהיה קל יותר לנצח
+      const moveSpeed = cfg.aiSpeed * (0.75 + spdCfg.mult * 0.2);
+
+      // בחירת הדיסקית הרלוונטית ביותר לבוט
+      let targetPuck = pucks[0];
+      for (let i = 1; i < pucks.length; i++) {
+        if (pucks[i].y < targetPuck.y) targetPuck = pucks[i];
+      }
+
+      const safeWallMargin = paddle2.radius + 14;
+      let targetX = W / 2;
+      let targetY = H * 0.18;
+
+      if (targetPuck && countdownTimer <= 0) {
+        const puckInBotHalf = targetPuck.y < H * 0.55;
+        const puckAlmostStoppedCenter =
+          Math.abs(targetPuck.y - H / 2) < 40 &&
+          Math.hypot(targetPuck.vx, targetPuck.vy) < 1.5;
+
+        if (puckInBotHalf || puckAlmostStoppedCenter) {
+          // אם הדיסקית קרובה לקיר צדדי, הבוט ניגש מהצד הפנימי כדי להעיף אותה למרכז
+          const nearLeftWall = targetPuck.x < safeWallMargin + 18;
+          const nearRightWall = targetPuck.x > W - safeWallMargin - 18;
+
+          if (nearLeftWall) {
+            targetX = targetPuck.x + paddle2.radius * 0.7;
+            targetY = Math.min(H / 2 - paddle2.radius - 4, targetPuck.y - 4);
+          } else if (nearRightWall) {
+            targetX = targetPuck.x - paddle2.radius * 0.7;
+            targetY = Math.min(H / 2 - paddle2.radius - 4, targetPuck.y - 4);
+          } else {
+            // שגיאה גדולה יותר + תנועה איטית יותר
+            const wobble = Math.sin(Date.now() * 0.0035) * cfg.errorMargin * 0.55;
+            targetX = targetPuck.x + wobble + (Math.random() - 0.5) * (cfg.errorMargin * 0.25);
+            targetY = Math.min(H / 2 - paddle2.radius - 2, targetPuck.y - paddle2.radius * 0.35);
+          }
+        } else {
+          // הגנה פחות מדויקת מול השער (יותר קל לשחקן)
+          targetX = W / 2 + (targetPuck.x - W / 2) * 0.32 + (Math.random() - 0.5) * 8;
+          targetY = H * 0.18;
+        }
+      }
+
+      targetX = Math.max(safeWallMargin, Math.min(W - safeWallMargin, targetX));
+      targetY = Math.max(safeWallMargin, Math.min(H / 2 - paddle2.radius, targetY));
+
+      const dx = targetX - paddle2.x;
+      const dy = targetY - paddle2.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > 2) {
+        // תנועה חלקה יותר אבל איטית
+        const step = Math.min(dist, moveSpeed);
+        paddle2.x += (dx / dist) * step;
+        paddle2.y += (dy / dist) * step;
+      }
+    }
+
+    // ==========================================
+    // כוחות-על (Powerups), עמודי טורבו ופורטלים
+    // ==========================================
+    const POWERUP_TYPES = [
+      { type: 'giant', color: '#00f3ff', icon: '🍄', label: 'מחבט ענק!' },
+      { type: 'multiball', color: '#ffbe00', icon: '⚡', label: 'דיסקית כפולה!' },
+      { type: 'shield', color: '#10b981', icon: '🛡️', label: 'קיר מגן!' }
+    ];
+
+    function updatePowerups() {
+      if (!powerupsEnabled || countdownTimer > 0) return;
+
+      powerupSpawnTimer--;
+      if (powerupSpawnTimer <= 0 && powerupItems.length < 2) {
+        const spec = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
+        powerupItems.push({
+          x: W * (0.22 + Math.random() * 0.56),
+          y: H * (0.28 + Math.random() * 0.44),
+          radius: 18,
+          ...spec,
+          pulse: 0
+        });
+        powerupSpawnTimer = 420;
+      }
+
+      for (let i = powerupItems.length - 1; i >= 0; i--) {
+        const item = powerupItems[i];
+        item.pulse += 0.08;
+        let collectedBy = null;
+
+        if (Math.hypot(paddle1.x - item.x, paddle1.y - item.y) < paddle1.radius + item.radius) {
+          collectedBy = paddle1;
+        } else if (Math.hypot(paddle2.x - item.x, paddle2.y - item.y) < paddle2.radius + item.radius) {
+          collectedBy = paddle2;
+        } else {
+          for (const p of pucks) {
+            if (Math.hypot(p.x - item.x, p.y - item.y) < p.radius + item.radius) {
+              collectedBy = p.vy < 0 ? paddle1 : paddle2;
+              break;
+            }
+          }
+        }
+
+        if (collectedBy) {
+          applyPowerup(collectedBy, item);
+          if (collectedBy === paddle1) {
+            matchStats.powerupsCollected++;
+            incrementQuest('collect_pu', 1);
+          }
+          spawnParticles(item.x, item.y, item.color, 20);
+          playSound('powerup');
+          powerupItems.splice(i, 1);
+        }
+      }
+
+      if (paddle1.giantTimer > 0) {
+        paddle1.giantTimer--;
+        paddle1.radius = paddle1.giantTimer > 0 ? paddle1.baseRadius * 1.45 : paddle1.baseRadius;
+      }
+      if (paddle2.giantTimer > 0) {
+        paddle2.giantTimer--;
+        paddle2.radius = paddle2.giantTimer > 0 ? paddle2.baseRadius * 1.45 : paddle2.baseRadius;
+      }
+    }
+
+    function applyPowerup(paddle, item) {
+      if (item.type === 'giant') {
+        paddle.giantTimer = 540;
+        paddle.radius = paddle.baseRadius * 1.45;
+      } else if (item.type === 'shield') {
+        paddle.shieldActive = true;
+      } else if (item.type === 'multiball' && pucks.length < 3) {
+        const base = pucks[0] || puck;
+        pucks.push({
+          x: base.x,
+          y: base.y,
+          vx: -base.vx || 5,
+          vy: base.vy || -5,
+          radius: puck.radius,
+          trail: [],
+          stallFrames: 0,
+          portalCooldown: 20,
+          paddleHitCooldown: 5
+        });
+      }
+    }
+
+    function updateArenaInteractions(p) {
+      // עמודי טורבו
+      for (const b of bumpers) {
+        if (b.pulse > 0) b.pulse -= 0.08;
+        const dx = p.x - b.x;
+        const dy = p.y - b.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = p.radius + b.radius;
+        if (dist < minDist && dist > 0.001) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          p.x = b.x + nx * (minDist + 2);
+          p.y = b.y + ny * (minDist + 2);
+          const spd = Math.max(8.5, Math.hypot(p.vx, p.vy) * 1.18);
+          p.vx = nx * spd;
+          p.vy = ny * spd;
+          b.pulse = 1;
+          spawnParticles(b.x + nx * b.radius, b.y + ny * b.radius, b.color, 12);
+          playSound('hit');
+        }
+      }
+
+      // פורטלים
+      if (p.portalCooldown > 0) {
+        p.portalCooldown--;
+      } else {
+        for (let i = 0; i < portals.length; i++) {
+          const pt = portals[i];
+          const dist = Math.hypot(p.x - pt.x, p.y - pt.y);
+          if (dist < pt.radius * 0.85) {
+            const dest = portals[pt.pairIndex];
+            if (dest) {
+              const toCenterX = W / 2 - dest.x;
+              const toCenterY = H / 2 - dest.y;
+              const cLen = Math.hypot(toCenterX, toCenterY) || 1;
+              p.x = dest.x + (toCenterX / cLen) * (dest.radius + p.radius + 8);
+              p.y = dest.y + (toCenterY / cLen) * (dest.radius + p.radius + 8);
+
+              const curSpd = Math.max(6.5, Math.hypot(p.vx, p.vy));
+              p.vx = p.vx * 0.65 + (toCenterX / cLen) * curSpd * 0.45;
+              p.vy = p.vy * 0.65 + (toCenterY / cLen) * curSpd * 0.45;
+              p.portalCooldown = 36;
+              p.trail = [];
+              spawnParticles(pt.x, pt.y, pt.color, 14);
+              spawnParticles(dest.x, dest.y, dest.color, 14);
+              playSound('portal');
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // ==========================================
+    // עדכון ראשי של לוגיקת המשחק
+    // ==========================================
+    function updatePhysics() {
+      if (gameState !== 'playing') return;
+
+      updateKeyboardControls();
+
+      paddle1.vx = paddle1.x - paddle1.prevX;
+      paddle1.vy = paddle1.y - paddle1.prevY;
+      paddle1.prevX = paddle1.x;
+      paddle1.prevY = paddle1.y;
+
+      if (gameMode === '1p') {
+        updateAI();
+      }
+      clampPaddles();
+
+      paddle2.vx = paddle2.x - paddle2.prevX;
+      paddle2.vy = paddle2.y - paddle2.prevY;
+      paddle2.prevX = paddle2.x;
+      paddle2.prevY = paddle2.y;
+
+      portals.forEach(pt => { pt.angle += 0.04; });
+      updatePowerups();
+
+      if (countdownTimer > 0) return;
+
+      const spdCfg = SPEED_CONFIGS[selectedSpeed] || SPEED_CONFIGS.slow;
+      const subSteps = 3;
+
+      for (let idx = pucks.length - 1; idx >= 0; idx--) {
+        const p = pucks[idx];
+        if (p.paddleHitCooldown > 0) p.paddleHitCooldown--;
+
+        for (let s = 0; s < subSteps; s++) {
+          p.x += p.vx / subSteps;
+          p.y += p.vy / subSteps;
+
+          resolvePaddleCollision(paddle1, p);
+          resolvePaddleCollision(paddle2, p);
+          enforcePuckWalls(p);
+          updateArenaInteractions(p);
+        }
+
+        // חיכוך עדין ומניעת עצירה מוחלטת
+        p.vx *= 0.996;
+        p.vy *= 0.996;
+
+        const speed = Math.hypot(p.vx, p.vy);
+        if (speed > spdCfg.maxSpeed) {
+          p.vx = (p.vx / speed) * spdCfg.maxSpeed;
+          p.vy = (p.vy / speed) * spdCfg.maxSpeed;
+        }
+
+        if (speed < 1.1) {
+          p.stallFrames++;
+          // מפעיל מוקדם יותר כדי למנוע היתקעות בפינות
+          if (p.stallFrames > 28) {
+            const toCenterX = W / 2 - p.x;
+            const toCenterY = H / 2 - p.y;
+            const cLen = Math.hypot(toCenterX, toCenterY) || 1;
+            // דחיפה חזקה יותר לכיוון המרכז + רנדומליות קלה
+            p.vx = (toCenterX / cLen) * 7.5 + (Math.random() - 0.5) * 3;
+            p.vy = (toCenterY / cLen) * 7.5 + (Math.random() - 0.5) * 3;
+            p.stallFrames = 0;
+          }
+        } else {
+          p.stallFrames = 0;
+        }
+
+        p.trail.push({ x: p.x, y: p.y });
+        if (p.trail.length > 12) p.trail.shift();
+
+        // בדיקת הבקעת שער
+        const goalLeft = (W - goalWidth) / 2;
+        const goalRight = (W + goalWidth) / 2;
+        const inGoalX = p.x > goalLeft && p.x < goalRight;
+
+        if (!goalScoredThisTick && inGoalX && p.y < -p.radius * 0.4) {
+          // שחקן 1 הבקיע!
+          if (pucks.length > 1) {
+            pucks.splice(idx, 1);
+            score1++;
+            score1El.textContent = score1;
+            matchStats.goalsScored++;
+            incrementQuest('score_goals', 1);
+            spawnParticles(p.x, 12, '#00f3ff', 28);
+            playSound('goal');
+            if (score1 >= WIN_SCORE) endMatch(1);
+          } else {
+            goalScoredThisTick = true;
+            handleGoalScored(1, p.x, 12);
+            break;
+          }
+        } else if (!goalScoredThisTick && inGoalX && p.y > H + p.radius * 0.4) {
+          // שחקן 2 / מחשב הבקיע!
+          if (pucks.length > 1) {
+            pucks.splice(idx, 1);
+            score2++;
+            score2El.textContent = score2;
+            spawnParticles(p.x, H - 12, '#ff007f', 28);
+            playSound('goal');
+            if (score2 >= WIN_SCORE) endMatch(2);
+          } else {
+            goalScoredThisTick = true;
+            handleGoalScored(2, p.x, H - 12);
+            break;
+          }
+        }
+      }
+
+      resolvePuckToPuckCollisions();
+    }
+
+    function handleGoalScored(scorer, gx, gy) {
+      playSound('goal');
+      spawnParticles(gx, gy, scorer === 1 ? '#00f3ff' : '#ff007f', 32);
+
+      if (scorer === 1) {
+        score1++;
+        score1El.textContent = score1;
+        matchStats.goalsScored++;
+        incrementQuest('score_goals', 1);
+      } else {
+        score2++;
+        score2El.textContent = score2;
+      }
+
+      if (score1 >= WIN_SCORE) {
+        endMatch(1);
+      } else if (score2 >= WIN_SCORE) {
+        endMatch(2);
+      } else {
+        resetPositions(scorer === 1 ? 2 : 1);
+      }
+    }
+
+    function endMatch(winner) {
+      clearCountdown();
+      gameState = 'gameover';
+      canvas.classList.add('show-cursor');
+
+      const p1Won = winner === 1;
+      winnerTextEl.textContent = p1Won
+        ? '🏆 שחקן 1 ניצח!'
+        : (gameMode === '2p' ? '🏆 שחקן 2 ניצח!' : '🤖 המחשב ניצח!');
+      winnerTextEl.style.color = p1Won ? '#00f3ff' : '#ff007f';
+      finalScoreEl.textContent = `${score1} - ${score2}`;
+
+      // חישוב מטבעות ובונוסים
+      const diffCfg = DIFF_CONFIGS[selectedDifficulty] || DIFF_CONFIGS.medium;
+      const rows = [];
+      let totalEarned = 0;
+
+      const baseCoins = p1Won ? 30 : 10;
+      rows.push({ label: p1Won ? 'ניצחון במשחק' : 'השתתפות במשחק', val: `+${baseCoins} 🪙` });
+      totalEarned += baseCoins;
+
+      const goalBonus = score1 * 3;
+      if (goalBonus > 0) {
+        rows.push({ label: `בונוס שערים (${score1} × 3)`, val: `+${goalBonus} 🪙` });
+        totalEarned += goalBonus;
+      }
+
+      if (p1Won) {
+        playerData.winStreak += 1;
+        incrementQuest('win_match', 1);
+
+        if (playerData.winStreak > 1) {
+          const streakBonus = Math.min(50, (playerData.winStreak - 1) * 10);
+          rows.push({ label: `🔥 בונוס רצף ניצחונות (${playerData.winStreak})`, val: `+${streakBonus} 🪙`, highlight: true });
+          totalEarned += streakBonus;
+        }
+
+        if (diffCfg.mult > 1) {
+          const diffExtra = Math.round(totalEarned * (diffCfg.mult - 1));
+          rows.push({ label: `מכפיל רמת קושי (×${diffCfg.mult})`, val: `+${diffExtra} 🪙`, highlight: true });
+          totalEarned += diffExtra;
+        }
+
+        if (arcadeMode) {
+          const stageCfg = ARCADE_STAGES[arcadeStageIndex];
+          if (stageCfg) {
+            rows.push({ label: `🏆 בונוס ${stageCfg.name}`, val: `+${stageCfg.reward} 🪙`, highlight: true });
+            totalEarned += stageCfg.reward;
+          }
+        }
+      } else {
+        playerData.winStreak = 0;
+      }
+
+      playerData.coins += totalEarned;
+      savePlayerData();
+
+      const rewardRowsEl = document.getElementById('reward-rows');
+      rewardRowsEl.innerHTML = rows.map(r => `
+        <div class="reward-row ${r.highlight ? 'highlight' : ''}">
+          <span>${r.label}</span>
+          <span>${r.val}</span>
+        </div>
+      `).join('');
+      document.getElementById('reward-total-val').textContent = `+${totalEarned} 🪙`;
+
+      const nextArcadeBtn = document.getElementById('next-arcade-btn');
+      if (arcadeMode && p1Won && arcadeStageIndex < ARCADE_STAGES.length - 1) {
+        nextArcadeBtn.classList.remove('hidden');
+      } else {
+        nextArcadeBtn.classList.add('hidden');
+      }
+
+      gameoverOverlay.classList.remove('hidden');
+    }
+
+    // ==========================================
+    // שליטה בעכבר, מגע ומקלדת (Touch, Mouse & Keyboard)
+    // ==========================================
+    const activeTouchMap = new Map();
+    const pressedKeys = new Set();
+
+    function normalizeKey(e) {
+      if (e.code) return e.code;
+      const map = {
+        ArrowUp: 'ArrowUp',
+        ArrowDown: 'ArrowDown',
+        ArrowLeft: 'ArrowLeft',
+        ArrowRight: 'ArrowRight',
+        w: 'KeyW', W: 'KeyW',
+        a: 'KeyA', A: 'KeyA',
+        s: 'KeyS', S: 'KeyS',
+        d: 'KeyD', D: 'KeyD',
+        p: 'KeyP', P: 'KeyP',
+        ' ': 'Space'
+      };
+      return map[e.key] || e.key;
+    }
+
+    window.addEventListener('keydown', e => {
+      const code = normalizeKey(e);
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+        e.preventDefault();
+      }
+      pressedKeys.add(code);
+
+      if ((code === 'KeyP' || code === 'Space') && (gameState === 'playing' || gameState === 'paused')) {
+        pauseBtn.click();
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      pressedKeys.delete(normalizeKey(e));
+    });
+
+    window.addEventListener('blur', () => {
+      pressedKeys.clear();
+    });
+
+    function updateKeyboardControls() {
+      const keySpeed = Math.max(8, Math.min(W, H) * 0.017);
+
+      // תנועת שחקן 1 (חצים תמיד, ובמצב 1p גם WASD)
+      let p1Dx = 0;
+      let p1Dy = 0;
+      if (pressedKeys.has('ArrowLeft') || (gameMode === '1p' && pressedKeys.has('KeyA'))) p1Dx -= 1;
+      if (pressedKeys.has('ArrowRight') || (gameMode === '1p' && pressedKeys.has('KeyD'))) p1Dx += 1;
+      if (pressedKeys.has('ArrowUp') || (gameMode === '1p' && pressedKeys.has('KeyW'))) p1Dy -= 1;
+      if (pressedKeys.has('ArrowDown') || (gameMode === '1p' && pressedKeys.has('KeyS'))) p1Dy += 1;
+
+      if (p1Dx !== 0 || p1Dy !== 0) {
+        const len = Math.hypot(p1Dx, p1Dy);
+        paddle1.x += (p1Dx / len) * keySpeed;
+        paddle1.y += (p1Dy / len) * keySpeed;
+      }
+
+      // תנועת שחקן 2 במצב 2 שחקנים (WASD)
+      if (gameMode === '2p') {
+        let p2Dx = 0;
+        let p2Dy = 0;
+        if (pressedKeys.has('KeyA')) p2Dx -= 1;
+        if (pressedKeys.has('KeyD')) p2Dx += 1;
+        if (pressedKeys.has('KeyW')) p2Dy -= 1;
+        if (pressedKeys.has('KeyS')) p2Dy += 1;
+
+        if (p2Dx !== 0 || p2Dy !== 0) {
+          const len = Math.hypot(p2Dx, p2Dy);
+          paddle2.x += (p2Dx / len) * keySpeed;
+          paddle2.y += (p2Dy / len) * keySpeed;
+        }
+      }
+    }
+
+    function getCanvasCoords(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * W,
+        y: ((clientY - rect.top) / rect.height) * H
+      };
+    }
+
+    canvas.addEventListener('mousemove', e => {
+      if (gameState !== 'playing') return;
+      const pos = getCanvasCoords(e.clientX, e.clientY);
+      paddle1.x = pos.x;
+      paddle1.y = Math.max(H / 2 + paddle1.radius, pos.y);
+      clampPaddles();
+    });
+
+    canvas.addEventListener('touchstart', e => {
+      if (gameState !== 'playing') return;
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        const pos = getCanvasCoords(t.clientX, t.clientY);
+        const owner = (gameMode === '2p' && pos.y < H / 2) ? 2 : 1;
+        activeTouchMap.set(t.identifier, owner);
+        if (owner === 1) {
+          paddle1.x = pos.x;
+          paddle1.y = pos.y;
+        } else {
+          paddle2.x = pos.x;
+          paddle2.y = pos.y;
+        }
+      }
+      clampPaddles();
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', e => {
+      if (gameState !== 'playing') return;
+      e.preventDefault();
+      for (let i = 0; i < e.touches.length; i++) {
+        const t = e.touches[i];
+        const pos = getCanvasCoords(t.clientX, t.clientY);
+        const owner = activeTouchMap.get(t.identifier) || ((gameMode === '2p' && pos.y < H / 2) ? 2 : 1);
+        if (owner === 1) {
+          paddle1.x = pos.x;
+          paddle1.y = pos.y;
+        } else if (gameMode === '2p') {
+          paddle2.x = pos.x;
+          paddle2.y = pos.y;
+        }
+      }
+      clampPaddles();
+    }, { passive: false });
+
+    function cleanupTouches(e) {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        activeTouchMap.delete(e.changedTouches[i].identifier);
+      }
+    }
+    canvas.addEventListener('touchend', cleanupTouches);
+    canvas.addEventListener('touchcancel', cleanupTouches);
+
+    // ==========================================
+    // חנות אביזרים ופרסומת Poki SDK
+    // ==========================================
+    let currentShopTab = 'glasses';
+    let adRunning = false;
+
+    function openShopModal() {
+      shopModal.classList.remove('hidden');
+      renderShopGrid();
+    }
+
+    function openShopFromGameover() {
+      shopModal.classList.remove('hidden');
+      renderShopGrid();
+    }
+
+    function closeShopModal() {
+      shopModal.classList.add('hidden');
+    }
+
+    function switchShopTab(tab) {
+      currentShopTab = tab;
+      document.getElementById('tab-glasses').classList.toggle('active', tab === 'glasses');
+      document.getElementById('tab-hat').classList.toggle('active', tab === 'hat');
+      document.getElementById('tab-puck').classList.toggle('active', tab === 'puck');
+      renderShopGrid();
+    }
+
+    function toggleMirrorP2() {
+      playerData.mirrorToP2 = !playerData.mirrorToP2;
+      document.getElementById('mirror-p2-btn').textContent = playerData.mirrorToP2 ? 'פעיל' : 'כבוי';
+      savePlayerData();
+    }
+
+    function renderShopGrid() {
+      const grid = document.getElementById('shop-grid');
+      if (!grid) return;
+      document.getElementById('mirror-p2-btn').textContent = playerData.mirrorToP2 ? 'פעיל' : 'כבוי';
+      grid.innerHTML = '';
+
+      const items = SHOP_ITEMS.filter(item => item.type === currentShopTab);
+      items.forEach(item => {
+        const owned = playerData.owned.includes(item.id);
+        const equipped =
+          (item.type === 'glasses' && playerData.equippedGlasses === item.id) ||
+          (item.type === 'hat' && playerData.equippedHat === item.id) ||
+          (item.type === 'puck' && playerData.equippedPuck === item.id);
+
+        const card = document.createElement('div');
+        card.className = `shop-card ${equipped ? 'equipped' : ''}`;
+
+        const prevCanvas = document.createElement('canvas');
+        prevCanvas.width = 64;
+        prevCanvas.height = 64;
+        const pctx = prevCanvas.getContext('2d');
+
+        if (item.type === 'puck') {
+          const colors = {
+            puck_classic: '#00f3ff',
+            puck_plasma: '#38bdf8',
+            puck_fire: '#f97316',
+            puck_rainbow: '#ec4899',
+            puck_soccer: '#10b981',
+            puck_gold: '#eab308'
+          };
+          pctx.fillStyle = '#ffffff';
+          pctx.strokeStyle = colors[item.id] || '#00f3ff';
+          pctx.lineWidth = 4;
+          pctx.beginPath();
+          pctx.arc(32, 34, 18, 0, Math.PI * 2);
+          pctx.fill();
+          pctx.stroke();
+        } else {
+          pctx.fillStyle = '#0f172a';
+          pctx.strokeStyle = '#00f3ff';
+          pctx.lineWidth = 3;
+          pctx.beginPath();
+          pctx.arc(32, 38, 18, 0, Math.PI * 2);
+          pctx.fill();
+          pctx.stroke();
+          drawAccessoryOnContext(
+            pctx,
+            32,
+            38,
+            18,
+            item.type === 'glasses' ? item.id : 'glasses_none',
+            item.type === 'hat' ? item.id : 'hat_none'
+          );
+        }
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'shop-item-name';
+        nameEl.textContent = item.name;
+
+        const btn = document.createElement('button');
+        if (equipped) {
+          btn.className = 'shop-action-btn equipped';
+          btn.textContent = '✔ מצויד';
+        } else if (owned) {
+          btn.className = 'shop-action-btn equip';
+          btn.textContent = 'בחר פריט';
+          btn.onclick = () => {
+            if (item.type === 'glasses') playerData.equippedGlasses = item.id;
+            else if (item.type === 'hat') playerData.equippedHat = item.id;
+            else if (item.type === 'puck') playerData.equippedPuck = item.id;
+            savePlayerData();
+            renderShopGrid();
+            playSound('powerup');
+          };
+        } else {
+          btn.className = 'shop-action-btn buy';
+          btn.textContent = `קנה ב-${item.price} 🪙`;
+          btn.disabled = playerData.coins < item.price;
+          btn.onclick = () => {
+            if (playerData.coins >= item.price) {
+              playerData.coins -= item.price;
+              playerData.owned.push(item.id);
+              if (item.type === 'glasses') playerData.equippedGlasses = item.id;
+              else if (item.type === 'hat') playerData.equippedHat = item.id;
+              else if (item.type === 'puck') playerData.equippedPuck = item.id;
+              savePlayerData();
+              renderShopGrid();
+              playSound('goal');
+            }
+          };
+        }
+
+        card.appendChild(prevCanvas);
+        card.appendChild(nameEl);
+        card.appendChild(btn);
+        grid.appendChild(card);
+      });
+    }
+
+    function triggerPokiRewardedAd() {
+      if (adRunning) return;
+      adRunning = true;
+      const adBtn = document.getElementById('watch-ad-btn');
+      if (adBtn) adBtn.disabled = true;
+
+      const finishReward = () => {
+        playerData.coins += 50;
+        savePlayerData();
+        renderShopGrid();
+        playSound('goal');
+        adRunning = false;
+        if (adBtn) adBtn.disabled = false;
+      };
+
+      if (window.PokiSDK && typeof window.PokiSDK.rewardedBreak === 'function') {
+        window.PokiSDK.rewardedBreak()
+          .then(success => {
+            if (success) {
+              finishReward();
+            } else {
+              adRunning = false;
+              if (adBtn) adBtn.disabled = false;
+            }
+          })
+          .catch(() => {
+            runFallbackAdSim(finishReward);
+          });
+      } else {
+        runFallbackAdSim(finishReward);
+      }
+    }
+
+    function runFallbackAdSim(onComplete) {
+      adSimModal.classList.remove('hidden');
+      const timerEl = document.getElementById('ad-sim-timer');
+      let sec = 3;
+      timerEl.textContent = sec;
+      const iv = setInterval(() => {
+        sec--;
+        if (sec > 0) {
+          timerEl.textContent = sec;
+        } else {
+          clearInterval(iv);
+          adSimModal.classList.add('hidden');
+          onComplete();
+        }
+      }, 1000);
+    }
+
+    // ==========================================
+    // מצלמת סלפי והעלאת תמונה למחבט
+    // ==========================================
+    function openCameraModal(playerNum) {
+      currentCameraPlayer = playerNum;
+      document.getElementById('camera-modal-title').textContent = `צלם תמונה לשחקן ${playerNum}`;
+      document.getElementById('camera-modal-title').style.color = playerNum === 1 ? '#00f3ff' : '#ff007f';
+      cameraFrame.classList.toggle('p2-mode', playerNum === 2);
+      cameraError.classList.add('hidden');
+      cameraVideo.classList.remove('hidden');
+      snapBtn.disabled = false;
+      cameraModal.classList.remove('hidden');
+
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
+          .then(stream => {
+            cameraStream = stream;
+            cameraVideo.srcObject = stream;
+          })
+          .catch(() => {
+            cameraVideo.classList.add('hidden');
+            cameraError.classList.remove('hidden');
+            snapBtn.disabled = true;
+          });
+      } else {
+        cameraVideo.classList.add('hidden');
+        cameraError.classList.remove('hidden');
+        snapBtn.disabled = true;
+      }
+    }
+
+    function closeCameraModal() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      cameraModal.classList.add('hidden');
+    }
+
+    function applyAvatarDataUrl(playerNum, dataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        if (playerNum === 1) {
+          avatar1Img = img;
+          document.getElementById('p1-preview-circle').innerHTML = `<img src="${dataUrl}" alt="P1" />`;
+          document.getElementById('p1-clear-btn').classList.remove('hidden');
+          const topAv = document.getElementById('p1-top-avatar');
+          topAv.src = dataUrl;
+          topAv.style.display = 'inline-block';
+        } else {
+          avatar2Img = img;
+          document.getElementById('p2-preview-circle').innerHTML = `<img src="${dataUrl}" alt="P2" />`;
+          document.getElementById('p2-clear-btn').classList.remove('hidden');
+          const topAv = document.getElementById('p2-top-avatar');
+          if (topAv) {
+            topAv.src = dataUrl;
+            topAv.style.display = 'inline-block';
+          }
+        }
+      };
+      img.src = dataUrl;
+    }
+
+    function capturePhoto() {
+      if (!cameraVideo.videoWidth) return;
+      const tmp = document.createElement('canvas');
+      tmp.width = 200;
+      tmp.height = 200;
+      const tctx = tmp.getContext('2d');
+      tctx.translate(200, 0);
+      tctx.scale(-1, 1);
+      const size = Math.min(cameraVideo.videoWidth, cameraVideo.videoHeight);
+      const sx = (cameraVideo.videoWidth - size) / 2;
+      const sy = (cameraVideo.videoHeight - size) / 2;
+      tctx.drawImage(cameraVideo, sx, sy, size, size, 0, 0, 200, 200);
+      applyAvatarDataUrl(currentCameraPlayer, tmp.toDataURL('image/png'));
+      closeCameraModal();
+    }
+
+    function handleFileUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        applyAvatarDataUrl(currentCameraPlayer, ev.target.result);
+        closeCameraModal();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearAvatar(playerNum) {
+      if (playerNum === 1) {
+        avatar1Img = null;
+        document.getElementById('p1-preview-circle').textContent = '😎';
+        document.getElementById('p1-clear-btn').classList.add('hidden');
+        document.getElementById('p1-top-avatar').style.display = 'none';
+      } else {
+        avatar2Img = null;
+        document.getElementById('p2-preview-circle').textContent = '🤖';
+        document.getElementById('p2-clear-btn').classList.add('hidden');
+        const topAv = document.getElementById('p2-top-avatar');
+        if (topAv) topAv.style.display = 'none';
+      }
+    }
+
+    // ==========================================
+    // מאזיני כפתורים בתפריט ובסרגל העליון
+    // ==========================================
+    document.querySelectorAll('#speed-selector .chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedSpeed = btn.dataset.speed;
+        syncMenuSelectors();
+      });
+    });
+
+    document.querySelectorAll('#arena-selector .chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedArena = btn.dataset.arena;
+        syncMenuSelectors();
+        buildArenaObstacles();
+      });
+    });
+
+    document.querySelectorAll('#difficulty-selector .chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedDifficulty = btn.dataset.diff;
+        syncMenuSelectors();
+      });
+    });
+
+    topSpeedBtn.addEventListener('click', () => {
+      const order = ['slow', 'normal', 'fast'];
+      selectedSpeed = order[(order.indexOf(selectedSpeed) + 1) % order.length];
+      syncMenuSelectors();
+    });
+
+    togglePowerupsBtn.addEventListener('click', () => {
+      powerupsEnabled = !powerupsEnabled;
+      togglePowerupsBtn.textContent = powerupsEnabled ? '⚡ כוחות: פעיל' : '⚡ כוחות: כבוי';
+      if (!powerupsEnabled) powerupItems = [];
+    });
+
+    fullscreenBtn.addEventListener('click', () => {
+      expandedView = !expandedView;
+      if (expandedView) {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+        fullscreenBtn.textContent = '🗗 הקטן מסך';
+      } else {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        fullscreenBtn.textContent = '⛶ הגדל מסך';
+      }
+      resizeCanvas();
+      setTimeout(resizeCanvas, 120);
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      expandedView = !!document.fullscreenElement;
+      fullscreenBtn.textContent = expandedView ? '🗗 הקטן מסך' : '⛶ הגדל מסך';
+      setTimeout(resizeCanvas, 100);
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      if (gameState === 'playing') {
+        gameState = 'paused';
+        canvas.classList.add('show-cursor');
+        pauseBtn.textContent = '▶️';
+      } else if (gameState === 'paused') {
+        gameState = 'playing';
+        canvas.classList.remove('show-cursor');
+        pauseBtn.textContent = '⏸️';
+      }
+    });
+
+    muteBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      muteBtn.textContent = isMuted ? '🔇' : '🔊';
+    });
+
+    menuBtn.addEventListener('click', showMainMenu);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && gameState === 'playing') {
+        gameState = 'paused';
+        canvas.classList.add('show-cursor');
+        pauseBtn.textContent = '▶️';
+      }
+    });
+
+    // ==========================================
+    // מערכת חלקיקים, אביזרים וציור הזירה (Rendering & Game Loop)
+    // ==========================================
+    function spawnParticles(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * 4.5;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1.0,
+          decay: 0.025 + Math.random() * 0.03,
+          color,
+          size: 2 + Math.random() * 3.5
+        });
+      }
+    }
+
+    function updateAndDrawParticles() {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vx *= 0.96;
+        pt.vy *= 0.96;
+        pt.life -= pt.decay;
+
+        if (pt.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.color;
+        ctx.shadowColor = pt.color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawAccessoryOnContext(targetCtx, cx, cy, r, glassesId, hatId) {
+      targetCtx.save();
+
+      // ציור משקפיים
+      if (glassesId && glassesId !== 'glasses_none') {
+        const eyeY = cy - r * 0.12;
+        const lensW = r * 0.48;
+        const lensH = r * 0.28;
+
+        if (glassesId === 'glasses_cool') {
+          targetCtx.fillStyle = '#090d16';
+          targetCtx.strokeStyle = '#ffffff';
+          targetCtx.lineWidth = 1.5;
+          targetCtx.fillRect(cx - lensW - 2, eyeY - lensH / 2, lensW, lensH);
+          targetCtx.strokeRect(cx - lensW - 2, eyeY - lensH / 2, lensW, lensH);
+          targetCtx.fillRect(cx + 2, eyeY - lensH / 2, lensW, lensH);
+          targetCtx.strokeRect(cx + 2, eyeY - lensH / 2, lensW, lensH);
+          targetCtx.beginPath();
+          targetCtx.moveTo(cx - 2, eyeY - lensH * 0.2);
+          targetCtx.lineTo(cx + 2, eyeY - lensH * 0.2);
+          targetCtx.stroke();
+        } else if (glassesId === 'glasses_cyber') {
+          targetCtx.fillStyle = 'rgba(0, 243, 255, 0.85)';
+          targetCtx.shadowColor = '#00f3ff';
+          targetCtx.shadowBlur = 8;
+          targetCtx.fillRect(cx - r * 0.72, eyeY - lensH * 0.45, r * 1.44, lensH * 0.9);
+          targetCtx.shadowBlur = 0;
+        } else if (glassesId === 'glasses_star') {
+          targetCtx.fillStyle = '#ffbe00';
+          targetCtx.beginPath();
+          targetCtx.arc(cx - r * 0.34, eyeY, r * 0.24, 0, Math.PI * 2);
+          targetCtx.arc(cx + r * 0.34, eyeY, r * 0.24, 0, Math.PI * 2);
+          targetCtx.fill();
+        } else if (glassesId === 'glasses_3d') {
+          targetCtx.fillStyle = '#ef4444';
+          targetCtx.fillRect(cx - lensW - 2, eyeY - lensH / 2, lensW, lensH);
+          targetCtx.fillStyle = '#06b6d4';
+          targetCtx.fillRect(cx + 2, eyeY - lensH / 2, lensW, lensH);
+          targetCtx.strokeStyle = '#ffffff';
+          targetCtx.lineWidth = 1.5;
+          targetCtx.strokeRect(cx - lensW - 2, eyeY - lensH / 2, lensW * 2 + 4, lensH);
+        } else if (glassesId === 'glasses_laser') {
+          targetCtx.fillStyle = '#ff0044';
+          targetCtx.shadowColor = '#ff0044';
+          targetCtx.shadowBlur = 10;
+          targetCtx.fillRect(cx - r * 0.75, eyeY - lensH * 0.35, r * 1.5, lensH * 0.7);
+          targetCtx.shadowBlur = 0;
+        }
+      }
+
+      // ציור כובע
+      if (hatId && hatId !== 'hat_none') {
+        const hatBaseY = cy - r * 0.78;
+        if (hatId === 'hat_cap') {
+          targetCtx.fillStyle = '#3b82f6';
+          targetCtx.beginPath();
+          targetCtx.arc(cx, hatBaseY, r * 0.65, Math.PI, 0);
+          targetCtx.fill();
+          targetCtx.fillStyle = '#1d4ed8';
+          targetCtx.fillRect(cx - r * 0.2, hatBaseY - r * 0.15, r * 0.95, r * 0.2);
+        } else if (hatId === 'hat_top') {
+          targetCtx.fillStyle = '#1e293b';
+          targetCtx.fillRect(cx - r * 0.78, hatBaseY - r * 0.12, r * 1.56, r * 0.18);
+          targetCtx.fillRect(cx - r * 0.48, hatBaseY - r * 0.85, r * 0.96, r * 0.75);
+          targetCtx.fillStyle = '#ef4444';
+          targetCtx.fillRect(cx - r * 0.48, hatBaseY - r * 0.28, r * 0.96, r * 0.14);
+        } else if (hatId === 'hat_viking') {
+          targetCtx.fillStyle = '#94a3b8';
+          targetCtx.beginPath();
+          targetCtx.arc(cx, hatBaseY, r * 0.62, Math.PI, 0);
+          targetCtx.fill();
+          targetCtx.fillStyle = '#fef3c7';
+          targetCtx.beginPath();
+          targetCtx.moveTo(cx - r * 0.58, hatBaseY - r * 0.2);
+          targetCtx.lineTo(cx - r * 0.98, hatBaseY - r * 0.75);
+          targetCtx.lineTo(cx - r * 0.42, hatBaseY - r * 0.45);
+          targetCtx.fill();
+          targetCtx.beginPath();
+          targetCtx.moveTo(cx + r * 0.58, hatBaseY - r * 0.2);
+          targetCtx.lineTo(cx + r * 0.98, hatBaseY - r * 0.75);
+          targetCtx.lineTo(cx + r * 0.42, hatBaseY - r * 0.45);
+          targetCtx.fill();
+        } else if (hatId === 'hat_wizard') {
+          targetCtx.fillStyle = '#7e22ce';
+          targetCtx.beginPath();
+          targetCtx.moveTo(cx - r * 0.85, hatBaseY);
+          targetCtx.lineTo(cx + r * 0.85, hatBaseY);
+          targetCtx.lineTo(cx, hatBaseY - r * 1.15);
+          targetCtx.closePath();
+          targetCtx.fill();
+        } else if (hatId === 'hat_crown') {
+          targetCtx.fillStyle = '#fbbf24';
+          targetCtx.strokeStyle = '#d97706';
+          targetCtx.lineWidth = 1.5;
+          targetCtx.beginPath();
+          targetCtx.moveTo(cx - r * 0.62, hatBaseY);
+          targetCtx.lineTo(cx - r * 0.68, hatBaseY - r * 0.58);
+          targetCtx.lineTo(cx - r * 0.28, hatBaseY - r * 0.25);
+          targetCtx.lineTo(cx, hatBaseY - r * 0.68);
+          targetCtx.lineTo(cx + r * 0.28, hatBaseY - r * 0.25);
+          targetCtx.lineTo(cx + r * 0.68, hatBaseY - r * 0.58);
+          targetCtx.lineTo(cx + r * 0.62, hatBaseY);
+          targetCtx.closePath();
+          targetCtx.fill();
+          targetCtx.stroke();
+        }
+      }
+
+      targetCtx.restore();
+    }
+
+    function drawRink() {
+      ctx.fillStyle = '#090e1c';
+      ctx.fillRect(0, 0, W, H);
+
+      // רשת רקע עדינה
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+      ctx.lineWidth = 1;
+      const gridStep = 36;
+      for (let gx = gridStep; gx < W; gx += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, H);
+        ctx.stroke();
+      }
+      for (let gy = gridStep; gy < H; gy += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(W, gy);
+        ctx.stroke();
+      }
+
+      // קו אמצע ועיגול מרכזי
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.25)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, H / 2);
+      ctx.lineTo(W, H / 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, Math.min(W, H) * 0.14, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // שערי ניאון עליון ותחתון
+      const goalLeft = (W - goalWidth) / 2;
+      const goalRight = (W + goalWidth) / 2;
+
+      // שער עליון (שחקן 2 / מחשב)
+      ctx.save();
+      ctx.strokeStyle = '#ff007f';
+      ctx.shadowColor = '#ff007f';
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(goalLeft, 2);
+      ctx.lineTo(goalRight, 2);
+      ctx.stroke();
+
+      if (paddle2.shieldActive) {
+        ctx.strokeStyle = '#10b981';
+        ctx.shadowColor = '#10b981';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(goalLeft - 6, 10);
+        ctx.lineTo(goalRight + 6, 10);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // שער תחתון (שחקן 1)
+      ctx.save();
+      ctx.strokeStyle = '#00f3ff';
+      ctx.shadowColor = '#00f3ff';
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(goalLeft, H - 2);
+      ctx.lineTo(goalRight, H - 2);
+      ctx.stroke();
+
+      if (paddle1.shieldActive) {
+        ctx.strokeStyle = '#10b981';
+        ctx.shadowColor = '#10b981';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(goalLeft - 6, H - 10);
+        ctx.lineTo(goalRight + 6, H - 10);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawArenaObstacles() {
+      // עמודי טורבו
+      for (const b of bumpers) {
+        ctx.save();
+        const r = b.radius + b.pulse * 6;
+        ctx.fillStyle = 'rgba(255, 190, 0, 0.22)';
+        ctx.strokeStyle = b.color;
+        ctx.shadowColor = b.color;
+        ctx.shadowBlur = 14 + b.pulse * 12;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // פורטלים
+      for (const pt of portals) {
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.angle);
+        ctx.strokeStyle = pt.color;
+        ctx.shadowColor = pt.color;
+        ctx.shadowBlur = 16;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(0, 0, pt.radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = pt.color + '33';
+        ctx.beginPath();
+        ctx.arc(0, 0, pt.radius * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawPowerupItems() {
+      for (const item of powerupItems) {
+        ctx.save();
+        const bob = Math.sin(item.pulse) * 3;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.strokeStyle = item.color;
+        ctx.shadowColor = item.color;
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(item.x, item.y + bob, item.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(item.icon, item.x, item.y + bob + 1);
+        ctx.restore();
+      }
+    }
+
+    function drawPaddle(paddle, avatarImg, applyCosmetics) {
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = paddle.color;
+      ctx.shadowColor = paddle.color;
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 4;
+
+      ctx.beginPath();
+      ctx.arc(paddle.x, paddle.y, paddle.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      if (avatarImg) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(paddle.x, paddle.y, paddle.radius - 3, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(
+          avatarImg,
+          paddle.x - (paddle.radius - 3),
+          paddle.y - (paddle.radius - 3),
+          (paddle.radius - 3) * 2,
+          (paddle.radius - 3) * 2
+        );
+        ctx.restore();
+      } else {
+        ctx.strokeStyle = paddle.color + '88';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(paddle.x, paddle.y, paddle.radius * 0.52, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (applyCosmetics) {
+        drawAccessoryOnContext(
+          ctx,
+          paddle.x,
+          paddle.y,
+          paddle.radius,
+          playerData.equippedGlasses,
+          playerData.equippedHat
+        );
+      }
+      ctx.restore();
+    }
+
+    function drawPucks() {
+      const skin = playerData.equippedPuck || 'puck_classic';
+      const skinColors = {
+        puck_classic: { rim: '#00f3ff', core: '#ffffff', trail: 'rgba(0, 243, 255,' },
+        puck_plasma: { rim: '#38bdf8', core: '#e0f2fe', trail: 'rgba(56, 189, 248,' },
+        puck_fire: { rim: '#f97316', core: '#fef08a', trail: 'rgba(249, 115, 22,' },
+        puck_rainbow: { rim: '#ec4899', core: '#fdf4ff', trail: 'rgba(236, 72, 153,' },
+        puck_soccer: { rim: '#10b981', core: '#ffffff', trail: 'rgba(16, 185, 129,' },
+        puck_gold: { rim: '#eab308', core: '#fef9c3', trail: 'rgba(234, 179, 8,' }
+      };
+      const palette = skinColors[skin] || skinColors.puck_classic;
+
+      for (const p of pucks) {
+        // שובל תנועה
+        for (let i = 0; i < p.trail.length; i++) {
+          const t = p.trail[i];
+          const ratio = (i + 1) / p.trail.length;
+          ctx.fillStyle = `${palette.trail} ${(ratio * 0.28).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, p.radius * ratio * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.save();
+        ctx.fillStyle = palette.core;
+        ctx.strokeStyle = palette.rim;
+        ctx.shadowColor = palette.rim;
+        ctx.shadowBlur = 16;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (skin === 'puck_soccer') {
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawStatusOverlays() {
+      if (gameState === 'playing' && countdownTimer > 0) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(6, 9, 20, 0.48)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = 22;
+        ctx.font = '900 68px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(countdownTimer), W / 2, H / 2);
+        ctx.restore();
+      } else if (gameState === 'paused') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(6, 9, 20, 0.72)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#00f3ff';
+        ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = 18;
+        ctx.font = 'bold 34px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⏸️ המשחק מושהה', W / 2, H / 2 - 14);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '16px sans-serif';
+        ctx.fillText('לחץ על ▶️ או רווח כדי להמשיך', W / 2, H / 2 + 24);
+        ctx.restore();
+      }
+    }
+
+    function gameLoop() {
+      updatePhysics();
+      drawRink();
+      drawArenaObstacles();
+      drawPowerupItems();
+      drawPaddle(paddle2, avatar2Img, playerData.mirrorToP2);
+      drawPaddle(paddle1, avatar1Img, true);
+      drawPucks();
+      updateAndDrawParticles();
+      drawStatusOverlays();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    function initPokiSDK() {
+      try {
+        if (window.PokiSDK && typeof window.PokiSDK.init === 'function') {
+          window.PokiSDK.init().then(() => {
+            if (typeof window.PokiSDK.gameLoadingFinished === 'function') {
+              window.PokiSDK.gameLoadingFinished();
+            }
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = function () {
+      loadPlayerData();
+      resizeCanvas();
+      syncMenuSelectors();
+      initPokiSDK();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
