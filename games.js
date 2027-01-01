@@ -1,5 +1,15 @@
 window.PLAYHUB_GAMES = [
   {
+    "id": "game-f6ba426b",
+    "title": "הוקי אוויר ניאון",
+    "description": "הוקי אוויר ניאון – משחק הוקי אוויר מרתק בסגנון ניאון עם כוחות-על, זירות מיוחדות, מצב ארקייד, חנות אביזרים ומשימות יומיות. שחק נגד המחשב או עם חבר על אותו מסך!",
+    "category": "ארקייד",
+    "featured": true,
+    "banner": "games/game-f6ba426b/banner.jpg",
+    "url": "games/game-f6ba426b/neon_air_hockey_package/index.html",
+    "createdAt": "2027-01-01T08:49:39.599Z"
+  },
+  {
     "id": "the-great-escape-7eafba47",
     "title": "The Great Escape",
     "description": "משחק בריחה אינסופי מהכלא — מתחמקים משומרים, מלכודות והפתעות, אוספים כוכבים, נלחמים בבוסים",
